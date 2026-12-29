@@ -136,8 +136,18 @@ alternative is AWS Systems Manager Run Command or self-hosted runners.
 2. Set the environment: `SPRING_PROFILES_ACTIVE=prod`, `DB_URL=jdbc:mysql://<host>:<port>/<db>?sslMode=VERIFY_IDENTITY`,
    `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `APP_BASE_URL=https://<your address>`, `APP_SUPER_ADMIN_PASSWORD`,
    `FORWARD_HEADERS_STRATEGY=framework`, and the mail settings from [EMAIL.md](EMAIL.md).
-3. If the database uses its own certificate authority, import its CA into a PKCS12 truststore, add it as a secret file and set
+3. Aiven's certificate (`certificates/aiven-truststore.p12`) is part of the image, so nothing more is needed for that database.
+   For another database with its own certificate authority, import its CA into a PKCS12 truststore, add it as a secret file and set
    `DB_TRUSTSTORE_URL=file:/etc/secrets/truststore.p12` and `TRUSTSTORE_PASSWORD`.
+
+When the start fails with **Communications link failure**, read the last `Caused by` line in the log:
+
+| Last cause | What to correct |
+| --- | --- |
+| `Path does not chain with any of the trust anchors` | The certificate is not configured: deploy the current version, or set `DB_TRUSTSTORE_URL` |
+| `UnknownHostException` | The host name in `DB_URL` |
+| `Connection refused` | `DB_URL` points to `localhost`, or to the wrong port |
+| `Connect timed out` | The port is missing in `DB_URL`, or the database's IP allowlist does not include the server |
 
 Pictures and documents are kept in the database, so no disk is needed and they survive every deployment.
 

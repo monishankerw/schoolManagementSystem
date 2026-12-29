@@ -54,4 +54,4 @@ cp "$(dirname "$0")/../systemd/smartschool.service" /etc/systemd/system/smartsch
 systemctl daemon-reload
 systemctl enable smartschool.service
 
-echo "Done. Copy docker-compose.yml, Dockerfile, pom.xml, src/ and .env to $APP_DIR, then: systemctl start smartschool"
+echo "Done. Copy docker-compose.yml, Dockerfile, pom.xml, certificates/, src/ and .env to $APP_DIR, then: systemctl start smartschool"

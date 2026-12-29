@@ -2,7 +2,8 @@
 # Settings without a default must be set; the application does not start without them.
 spring:
   datasource:
-    # With TLS, e.g. jdbc:mysql://host:3306/school?sslMode=VERIFY_IDENTITY
+    # With TLS, e.g. jdbc:mysql://host:3306/school?sslMode=VERIFY_IDENTITY (host AND port of the hosted database).
+    # The truststore with its certificate comes from application.properties (DB_TRUSTSTORE_URL).
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
