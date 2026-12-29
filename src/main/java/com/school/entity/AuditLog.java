@@ -15,7 +15,7 @@ import java.util.Set;
         @Index(name = "idx_audit_created", columnList = "created_at"),
         @Index(name = "idx_audit_entity", columnList = "entity_name, entity_id")
 })
-public class AuditLog extends BaseEntity {
+public class AuditLog extends SchoolEntity {
 
     @Column(nullable = false, length = 60)
     private String username;

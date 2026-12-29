@@ -35,6 +35,7 @@ public class JwtConfig {
     public static final String CLAIM_TOKEN_TYPE = "token_type";
     public static final String CLAIM_ROLES = "roles";
     public static final String CLAIM_USER_ID = "uid";
+    public static final String CLAIM_SCHOOL_ID = "sid";
     public static final String ACCESS = "access";
     public static final String REFRESH = "refresh";
 

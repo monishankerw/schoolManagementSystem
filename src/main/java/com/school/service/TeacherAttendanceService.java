@@ -1,5 +1,6 @@
 package com.school.service;
 
+import com.school.repository.BulkSaveRepository;
 import com.school.dto.TeacherAttendanceReportRow;
 import com.school.dto.TeacherAttendanceSheetForm;
 import com.school.entity.Teacher;
@@ -29,13 +30,16 @@ import java.util.stream.Collectors;
 @Service
 public class TeacherAttendanceService {
 
+    private final BulkSaveRepository bulkSave;
     private final TeacherRepository teacherRepository;
     private final TeacherAttendanceRepository attendanceRepository;
     private final CurrentUserService currentUserService;
     private final AuditService auditService;
 
     public TeacherAttendanceService(TeacherRepository teacherRepository, TeacherAttendanceRepository attendanceRepository,
-                                    CurrentUserService currentUserService, AuditService auditService) {
+                                    CurrentUserService currentUserService, AuditService auditService,
+                                    BulkSaveRepository bulkSave) {
+        this.bulkSave = bulkSave;
         this.teacherRepository = teacherRepository;
         this.attendanceRepository = attendanceRepository;
         this.currentUserService = currentUserService;
@@ -131,7 +135,7 @@ public class TeacherAttendanceService {
             a.setMarkedBy(currentUserService.currentUserReference());
             toSave.add(a);
         }
-        attendanceRepository.saveAll(toSave);
+        bulkSave.saveTeacherAttendance(toSave);
         attendanceRepository.flush();
         auditService.log(existing.isEmpty() ? "CREATE" : "UPDATE", "TeacherAttendance", null,
                 "Staff attendance for " + date + ": " + toSave.size() + " teachers");

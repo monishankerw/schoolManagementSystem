@@ -19,7 +19,7 @@ import java.util.Set;
                 @Index(name = "idx_fee_payment_date", columnList = "payment_date"),
                 @Index(name = "idx_fee_payment_student", columnList = "student_id, fee_structure_id")
         })
-public class FeePayment extends BaseEntity {
+public class FeePayment extends SchoolEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "student_id", nullable = false)
@@ -41,7 +41,7 @@ public class FeePayment extends BaseEntity {
     private PaymentMode paymentMode;
 
     /** Idempotency key generated when the payment form is rendered; unique so a double submit cannot create two payments. */
-    @Column(nullable = false, unique = true, length = 64)
+    @Column(nullable = false, length = 64)
     private String paymentReference;
 
     /** External reference: UPI transaction id, cheque number, card approval code. */

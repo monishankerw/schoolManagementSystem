@@ -7,14 +7,14 @@
     <div class="card-body">
         <div class="ss-toolbar ss-no-print">
             <form method="get" action="<c:url value='/attendance/students/report'/>">
-                <select id="reportClass" class="form-select" aria-label="Class">
-                    <option value="">All classes</option>
+                <select id="reportClass" class="form-select" aria-label="${terms.unit}">
+                    <option value="">All ${terms.units.toLowerCase()}</option>
                     <c:forEach var="c" items="${classes}">
                         <option value="${c.id}" ${not empty section and c.id == section.schoolClass.id ? 'selected' : ''}><c:out value="${c.name}"/></option>
                     </c:forEach>
                 </select>
-                <select name="sectionId" class="form-select" data-filter-source="reportClass" aria-label="Section" required>
-                    <option value="">Select section</option>
+                <select name="sectionId" class="form-select" data-filter-source="reportClass" aria-label="${terms.section}" required>
+                    <option value="">Select ${terms.section.toLowerCase()}</option>
                     <c:forEach var="s" items="${sections}">
                         <option value="${s.id}" data-parent="${s.schoolClass.id}" ${s.id == sectionId ? 'selected' : ''}><c:out value="${s.displayName}"/></option>
                     </c:forEach>
@@ -33,7 +33,7 @@
 
         <c:choose>
             <c:when test="${empty section}">
-                <div class="ss-empty"><i class="bi bi-bar-chart"></i>Choose a section and month.</div>
+                <div class="ss-empty"><i class="bi bi-bar-chart"></i>Choose a ${terms.section.toLowerCase()} and month.</div>
             </c:when>
             <c:otherwise>
                 <h5 class="mb-3"><c:out value="${section.displayName}"/> &middot; <c:out value="${month}"/></h5>
@@ -74,7 +74,7 @@
                         </tbody>
                     </table>
                     <c:if test="${empty report}">
-                        <div class="ss-empty"><i class="bi bi-people"></i>No active students in this section.</div>
+                        <div class="ss-empty"><i class="bi bi-people"></i>No active students in this ${terms.section.toLowerCase()}.</div>
                     </c:if>
                 </div>
                 <div class="small text-secondary">Present, late and half-day count as attended. Below 75% is highlighted.</div>

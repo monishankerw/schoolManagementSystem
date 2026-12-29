@@ -8,7 +8,7 @@ import org.hibernate.type.SqlTypes;
 /** Metadata of an uploaded image. The bytes live in {@link MediaContent}. */
 @Entity
 @Table(name = "media_files", indexes = @Index(name = "idx_media_slot", columnList = "slot, active, sort_order"))
-public class MediaFile extends BaseEntity {
+public class MediaFile extends SchoolEntity {
 
     /** Unguessable id used in public URLs (/media/{publicKey}/{name}). */
     @Column(nullable = false, unique = true, length = 36)

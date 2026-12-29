@@ -1,5 +1,8 @@
 package com.school.service;
 
+import com.school.entity.Notification;
+import com.school.repository.BulkSaveRepository;
+import com.school.email.EmailEvents;
 import com.school.dto.AttendanceSummary;
 import com.school.dto.ExamForm;
 import com.school.dto.MarksEntryForm;
@@ -46,6 +49,7 @@ public class ExamService {
     public static final String ABSENT_GRADE = "AB";
     static final List<String> GRADES = List.of("A1", "A2", "B1", "B2", "C1", "C2", "D", "E");
 
+    private final BulkSaveRepository bulkSave;
     private final ExamRepository examRepository;
     private final MarkRepository markRepository;
     private final ResultRepository resultRepository;
@@ -56,12 +60,16 @@ public class ExamService {
     private final StudentAttendanceService attendanceService;
     private final NotificationService notificationService;
     private final AuditService auditService;
+    private final EmailEvents emailEvents;
 
     public ExamService(ExamRepository examRepository, MarkRepository markRepository, ResultRepository resultRepository,
                        SubjectRepository subjectRepository, StudentRepository studentRepository,
                        SchoolClassRepository classRepository, AcademicYearService academicYearService,
                        StudentAttendanceService attendanceService, NotificationService notificationService,
-                       AuditService auditService) {
+                       AuditService auditService, EmailEvents emailEvents,
+                       BulkSaveRepository bulkSave) {
+        this.bulkSave = bulkSave;
+        this.emailEvents = emailEvents;
         this.examRepository = examRepository;
         this.markRepository = markRepository;
         this.resultRepository = resultRepository;
@@ -113,6 +121,7 @@ public class ExamService {
         Exam exam = new Exam();
         apply(form, exam);
         Exam saved = examRepository.save(exam);
+        emailEvents.examScheduled(saved, studentRepository.findActiveByClass(saved.getSchoolClass().getId()));
         auditService.log("CREATE", "Exam", saved.getId(), saved.getName() + " for " + saved.getSchoolClass().getName());
         return saved;
     }
@@ -282,7 +291,7 @@ public class ExamService {
             toSave.add(mark);
         }
         markRepository.deleteAll(toDelete);
-        markRepository.saveAll(toSave);
+        bulkSave.saveMarks(toSave);
         auditService.log("SAVE", "Mark", exam.getId(), "Marks of " + subject.getName() + " in " + exam.getName()
                 + " for " + exam.getSchoolClass().getName() + ": " + toSave.size() + " students");
         return toSave.size();
@@ -331,16 +340,22 @@ public class ExamService {
         resultRepository.saveAll(results);
         exam.setPublished(true);
 
+        for (Result r : results) {
+            emailEvents.reportCardPublished(exam, r.getStudent(), r);
+        }
+        List<Notification> notifications = new ArrayList<>();
         for (Student s : students) {
             String msg = "Results of " + exam.getName() + " are published. View your report card in the portal.";
             if (s.getUser() != null) {
-                notificationService.notify(s.getUser(), "Results published: " + exam.getName(), msg, "/portal/results");
+                notifications.add(notificationService.create(s.getUser(), "Results published: " + exam.getName(), msg,
+                        "/portal/results"));
             }
             if (s.getParent() != null && s.getParent().getUser() != null) {
-                notificationService.notify(s.getParent().getUser(), "Results published: " + exam.getName(),
-                        "Results of " + s.getFullName() + " for " + exam.getName() + " are published.", "/portal/results");
+                notifications.add(notificationService.create(s.getParent().getUser(), "Results published: " + exam.getName(),
+                        "Results of " + s.getFullName() + " for " + exam.getName() + " are published.", "/portal/results"));
             }
         }
+        bulkSave.saveNotifications(notifications);
         auditService.log("PUBLISH", "Exam", examId, "Published results of " + exam.getName() + " for "
                 + exam.getSchoolClass().getName() + " (" + results.size() + " students)");
         return results;

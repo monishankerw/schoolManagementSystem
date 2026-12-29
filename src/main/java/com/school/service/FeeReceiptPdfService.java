@@ -44,7 +44,7 @@ public class FeeReceiptPdfService {
         doc.add(PdfSupport.detailsTable(new String[][]{
                 {"Receipt No:", receipt.getReceiptNo(), "Date:", PdfSupport.date(p.getPaymentDate())},
                 {"Student:", s.getFullName(), "Admission No:", s.getAdmissionNo()},
-                {"Class:", s.getSection().getDisplayName(), "Roll No:", s.getRollNumber() == null ? "-" : s.getRollNumber().toString()},
+                {schoolService.getSchool().getType().getUnit() + ":", s.getSection().getDisplayName(), "Roll No:", s.getRollNumber() == null ? "-" : s.getRollNumber().toString()},
                 {"Parent:", s.getParent() != null ? s.getParent().getDisplayName() : "-",
                         "Academic Year:", p.getFeeStructure().getAcademicYear().getName()}
         }));

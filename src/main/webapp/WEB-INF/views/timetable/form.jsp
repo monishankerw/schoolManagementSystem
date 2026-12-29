@@ -12,7 +12,7 @@
             <form:errors path="*" cssClass="alert alert-danger d-block" element="div"/>
             <div class="row g-3">
                 <div class="col-md-4">
-                    <form:label path="sectionId" cssClass="form-label required">Class &amp; section</form:label>
+                    <form:label path="sectionId" cssClass="form-label required">${terms.unit} &amp; ${terms.section.toLowerCase()}</form:label>
                     <form:select path="sectionId" id="ttSection" cssClass="form-select" cssErrorClass="form-select is-invalid">
                         <form:option value="" label="Select"/>
                         <c:forEach var="s" items="${sections}">
@@ -42,10 +42,10 @@
                         </c:forEach>
                     </form:select>
                     <form:errors path="subjectId" cssClass="invalid-feedback d-block" element="div"/>
-                    <div class="form-text">Pick a subject of the same class as the section.</div>
+                    <div class="form-text">Pick a subject of the same ${terms.unit.toLowerCase()} as the ${terms.section.toLowerCase()}.</div>
                 </div>
                 <div class="col-md-6">
-                    <form:label path="teacherId" cssClass="form-label">Teacher</form:label>
+                    <form:label path="teacherId" cssClass="form-label">${terms.teacher}</form:label>
                     <form:select path="teacherId" cssClass="form-select" cssErrorClass="form-select is-invalid">
                         <form:option value="" label="Not assigned"/>
                         <c:forEach var="t" items="${teachers}">

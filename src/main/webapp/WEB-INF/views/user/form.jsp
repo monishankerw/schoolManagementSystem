@@ -1,6 +1,6 @@
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
 <c:set var="editing" value="${not empty userForm.id}"/>
-<c:set var="pageTitle" value="${editing ? 'Edit user' : 'New user'}"/>
+<c:set var="pageTitle" value="${editing ? 'Edit user' : 'New office user'}"/>
 <c:set var="activeMenu" value="users"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
 <div class="card" style="max-width:820px">
@@ -20,6 +20,11 @@
                 <ui:field path="phone" label="Phone" type="tel" maxlength="20"/>
                 <ui:field path="password" label="${editing ? 'New password (leave blank to keep)' : 'Password'}" type="password"
                           required="${not editing}" help="At least 8 characters with letters and digits" maxlength="72"/>
+                <div class="col-md-6">
+                    <form:label path="confirmPassword" cssClass="form-label ${editing ? '' : 'required'}">Re-enter password</form:label>
+                    <form:password path="confirmPassword" cssClass="form-control" autocomplete="new-password" maxlength="72"/>
+                    <form:errors path="passwordConfirmed" cssClass="invalid-feedback d-block" element="div"/>
+                </div>
                 <div class="col-md-6 d-flex align-items-end">
                     <div class="form-check form-switch">
                         <form:checkbox path="enabled" cssClass="form-check-input" id="enabled"/>
@@ -36,6 +41,8 @@
                             </div>
                         </c:forEach>
                     </div>
+                    <c:if test="${not editing}"><div class="form-text">For a student, parent or teacher, use
+                        <a href="<c:url value='/users/people'/>">Create login</a> and pick the person.</div></c:if>
                     <form:errors path="roles" cssClass="invalid-feedback d-block" element="div"/>
                 </div>
             </div>

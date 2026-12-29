@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
-/** Read-only teacher directory (URL rules: ADMIN, PRINCIPAL, TEACHER, ACCOUNTANT). */
+/** Read-only teacher directory (URL rules: OWNER, PRINCIPAL, TEACHER, ACCOUNTANT). */
 @Controller
 @RequestMapping("/teachers")
 public class TeacherController {

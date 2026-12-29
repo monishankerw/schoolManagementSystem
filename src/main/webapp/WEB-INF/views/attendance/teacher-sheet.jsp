@@ -33,7 +33,7 @@
         <div class="table-responsive">
             <table class="table align-middle mb-0 ss-attendance-grid">
                 <thead>
-                <tr><th>Teacher</th><th>Status</th><th>Check-in</th><th>Check-out</th><th>Remarks</th></tr>
+                <tr><th>${terms.teacher}</th><th>Status</th><th>Check-in</th><th>Check-out</th><th>Remarks</th></tr>
                 </thead>
                 <tbody>
                 <c:forEach var="row" items="${sheetForm.rows}" varStatus="vs">
@@ -61,7 +61,7 @@
                 </tbody>
             </table>
             <c:if test="${empty sheetForm.rows}">
-                <div class="ss-empty"><i class="bi bi-people"></i>No active teachers.</div>
+                <div class="ss-empty"><i class="bi bi-people"></i>No active ${terms.teachers.toLowerCase()}.</div>
             </c:if>
         </div>
         <c:if test="${not empty sheetForm.rows}">

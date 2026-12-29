@@ -58,8 +58,9 @@ public interface FeePaymentRepository extends JpaRepository<FeePayment, Long> {
             + "and p.paymentDate between :from and :to")
     BigDecimal totalCollectedBetween(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
-    @Query("select p.paymentDate, p.amount from FeePayment p where p.status = com.school.entity.enums.PaymentStatus.SUCCESS "
-            + "and p.paymentDate between :from and :to")
+    /** Rows of [date, total collected on that date]. */
+    @Query("select p.paymentDate, sum(p.amount) from FeePayment p where p.status = com.school.entity.enums.PaymentStatus.SUCCESS "
+            + "and p.paymentDate between :from and :to group by p.paymentDate")
     List<Object[]> amountsBetween(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
     @Query("select p.paymentMode, coalesce(sum(p.amount), 0) from FeePayment p "

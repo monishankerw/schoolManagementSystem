@@ -17,7 +17,7 @@ import java.util.Set;
         @UniqueConstraint(name = "uk_timetable_section_slot", columnNames = {"section_id", "day_of_week", "period_number"}),
         @UniqueConstraint(name = "uk_timetable_teacher_slot", columnNames = {"teacher_id", "day_of_week", "period_number"})
 })
-public class Timetable extends BaseEntity {
+public class Timetable extends SchoolEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "section_id", nullable = false)

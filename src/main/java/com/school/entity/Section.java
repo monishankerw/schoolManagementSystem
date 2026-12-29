@@ -13,7 +13,7 @@ import java.util.Set;
 @Entity
 @Table(name = "sections", uniqueConstraints =
         @UniqueConstraint(name = "uk_section_class_name", columnNames = {"class_id", "name"}))
-public class Section extends BaseEntity {
+public class Section extends SchoolEntity {
 
     @Column(nullable = false, length = 10)
     private String name;

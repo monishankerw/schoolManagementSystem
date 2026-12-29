@@ -12,7 +12,7 @@
                     <form:select path="academicYearId" cssClass="form-select" items="${years}" itemValue="id" itemLabel="name"/>
                 </div>
                 <div class="col-md-6">
-                    <form:label path="classId" cssClass="form-label required">Class</form:label>
+                    <form:label path="classId" cssClass="form-label required">${terms.unit}</form:label>
                     <form:select path="classId" cssClass="form-select" cssErrorClass="form-select is-invalid">
                         <form:option value="" label="Select"/>
                         <form:options items="${classes}" itemValue="id" itemLabel="name"/>

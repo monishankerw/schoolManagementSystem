@@ -28,7 +28,7 @@ import java.util.List;
 /** Staff attendance: daily sheet and monthly report. */
 @Controller
 @RequestMapping("/attendance/teachers")
-@PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+@PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
 public class TeacherAttendanceController {
 
     private final TeacherAttendanceService attendanceService;

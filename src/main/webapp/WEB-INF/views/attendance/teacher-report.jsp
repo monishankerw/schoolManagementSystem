@@ -21,7 +21,7 @@
             <table class="table table-hover align-middle">
                 <thead>
                 <tr>
-                    <th>Code</th><th>Teacher</th>
+                    <th>Code</th><th>${terms.teacher}</th>
                     <th class="text-center">Present</th><th class="text-center">Absent</th><th class="text-center">Late</th>
                     <th class="text-center">Half day</th><th class="text-center">Leave</th><th class="text-center">Marked</th>
                     <th class="text-end">Attendance</th>
@@ -51,7 +51,7 @@
                 </tbody>
             </table>
             <c:if test="${empty rows}">
-                <div class="ss-empty"><i class="bi bi-calendar-x"></i>No teachers found.</div>
+                <div class="ss-empty"><i class="bi bi-calendar-x"></i>No ${terms.teachers.toLowerCase()} found.</div>
             </c:if>
         </div>
     </div>

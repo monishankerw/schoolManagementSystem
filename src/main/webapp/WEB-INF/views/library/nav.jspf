@@ -2,7 +2,7 @@
     <li class="nav-item"><a class="nav-link ${libraryTab == 'books' ? 'active' : ''}" href="<c:url value='/library/books'/>"><i class="bi bi-book me-1"></i>Books</a></li>
     <li class="nav-item"><a class="nav-link ${libraryTab == 'issues' ? 'active' : ''}" href="<c:url value='/library/issues'/>"><i class="bi bi-arrow-left-right me-1"></i>Issue register</a></li>
     <li class="nav-item"><a class="nav-link ${libraryTab == 'overdue' ? 'active' : ''}" href="<c:url value='/library/issues?overdue=true'/>"><i class="bi bi-exclamation-triangle me-1"></i>Overdue</a></li>
-    <sec:authorize access="hasAnyRole('ADMIN','LIBRARIAN')">
+    <sec:authorize access="hasAnyRole('OWNER','LIBRARIAN')">
         <li class="nav-item"><a class="nav-link ${libraryTab == 'issue' ? 'active' : ''}" href="<c:url value='/library/issue'/>"><i class="bi bi-box-arrow-up-right me-1"></i>Issue a book</a></li>
     </sec:authorize>
 </ul>

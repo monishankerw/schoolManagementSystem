@@ -18,7 +18,7 @@
                 <c:when test="${exam.published}">
                     <span class="badge rounded-pill text-bg-success align-self-center">Results published</span>
                     <a class="btn btn-outline-success" href="<c:url value='/exams/${exam.id}/results/export'/>"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
-                    <sec:authorize access="hasRole('ADMIN')">
+                    <sec:authorize access="hasRole('OWNER')">
                         <form method="post" action="<c:url value='/exams/${exam.id}/unpublish'/>" data-confirm="Unpublish results? Students will no longer see them until republished.">
                             <sec:csrfInput/>
                             <button type="submit" class="btn btn-outline-danger"><i class="bi bi-arrow-counterclockwise me-1"></i>Unpublish</button>
@@ -26,7 +26,7 @@
                     </sec:authorize>
                 </c:when>
                 <c:otherwise>
-                    <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+                    <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                         <a class="btn btn-light" href="<c:url value='/exams/${exam.id}/edit'/>"><i class="bi bi-pencil me-1"></i>Edit</a>
                         <form method="post" action="<c:url value='/exams/${exam.id}/publish'/>" data-confirm="Publish results? Marks will be locked and students and parents notified.">
                             <sec:csrfInput/>
@@ -64,7 +64,7 @@
                 </tbody>
             </table>
             <c:if test="${empty subjectStatus}">
-                <div class="ss-empty"><i class="bi bi-journal"></i>No subjects configured for this class.</div>
+                <div class="ss-empty"><i class="bi bi-journal"></i>No subjects configured for this ${terms.unit.toLowerCase()}.</div>
             </c:if>
         </div>
     </div>
@@ -81,7 +81,7 @@
                 <div class="card-body">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle">
-                            <thead><tr><th>Rank</th><th>Student</th><th>Section</th><th class="text-end">Total</th><th class="text-end">%</th><th>Grade</th><th>Result</th><th class="text-end">Report card</th></tr></thead>
+                            <thead><tr><th>Rank</th><th>Student</th><th>${terms.section}</th><th class="text-end">Total</th><th class="text-end">%</th><th>Grade</th><th>Result</th><th class="text-end">Report card</th></tr></thead>
                             <tbody>
                             <c:forEach var="r" items="${results}">
                                 <tr>

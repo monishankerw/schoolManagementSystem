@@ -1,38 +1,22 @@
 <%@ include file="/WEB-INF/views/common/taglibs.jspf" %>
-<c:set var="pageTitle" value="Classes & sections"/>
+<c:set var="pageTitle" value="${terms.units} & ${terms.sections.toLowerCase()}"/>
 <c:set var="activeMenu" value="classes"/>
+<c:set var="pageScript" value="/js/academics.js"/>
 <%@ include file="/WEB-INF/views/common/header.jspf" %>
+<c:set var="canEdit" value="false"/>
+<sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')"><c:set var="canEdit" value="true"/></sec:authorize>
 
-<div class="row g-3">
+<div id="academicsPage" data-unit="${terms.unit}" data-units="${terms.units}" data-section="${terms.section}" data-sections="${terms.sections}" data-can-edit="${canEdit}" class="row g-3">
     <div class="col-lg-5">
-        <div class="card mb-3">
+        <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-building me-2"></i>Classes</span>
-                <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
-                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#classModal"><i class="bi bi-plus-lg"></i> Add class</button>
-                </sec:authorize>
+                <span><i class="bi bi-building me-2"></i>${terms.units}</span>
+                <c:if test="${canEdit}"><button type="button" class="btn btn-sm btn-primary" data-open-form="class"><i class="bi bi-plus-lg"></i> Add ${terms.unit.toLowerCase()}</button></c:if>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover mb-0">
-                    <thead><tr><th>Level</th><th>Class</th><th>Description</th><th></th></tr></thead>
-                    <tbody>
-                    <c:forEach var="c" items="${classes}">
-                        <tr>
-                            <td><c:out value="${c.numericLevel}"/></td>
-                            <td class="fw-semibold"><c:out value="${c.name}"/></td>
-                            <td class="text-secondary"><c:out value="${c.description}"/></td>
-                            <td class="text-end text-nowrap">
-                                <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
-                                    <a class="btn btn-sm btn-light" href="<c:url value='/academics/classes/${c.id}/edit'/>"><i class="bi bi-pencil"></i></a>
-                                    <form method="post" action="<c:url value='/academics/classes/${c.id}/delete'/>" class="d-inline"
-                                          data-confirm="Delete <c:out value='${c.name}'/>?">
-                                        <sec:csrfInput/><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button>
-                                    </form>
-                                </sec:authorize>
-                            </td>
-                        </tr>
-                    </c:forEach>
-                    </tbody>
+                    <thead><tr><th>Level</th><th>${terms.unit}</th><th>Description</th><th></th></tr></thead>
+                    <tbody id="classRows"><tr><td colspan="4" class="ss-empty"><span class="spinner-border spinner-border-sm me-2"></span>Loading...</td></tr></tbody>
                 </table>
             </div>
         </div>
@@ -40,80 +24,80 @@
     <div class="col-lg-7">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-diagram-3 me-2"></i>Sections</span>
-                <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
-                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#sectionModal"><i class="bi bi-plus-lg"></i> Add section</button>
-                </sec:authorize>
+                <span><i class="bi bi-diagram-3 me-2"></i>${terms.sections}</span>
+                <c:if test="${canEdit}"><button type="button" class="btn btn-sm btn-primary" data-open-form="section"><i class="bi bi-plus-lg"></i> Add ${terms.section.toLowerCase()}</button></c:if>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover mb-0">
-                    <thead><tr><th>Section</th><th>Class teacher</th><th>Room</th><th>Capacity</th><th></th></tr></thead>
-                    <tbody>
-                    <c:forEach var="s" items="${sections}">
-                        <tr>
-                            <td class="fw-semibold"><a class="text-decoration-none" href="<c:url value='/students?sectionId=${s.id}&classId=${s.schoolClass.id}'/>"><c:out value="${s.displayName}"/></a></td>
-                            <td><c:out value="${empty s.classTeacher ? '-' : s.classTeacher.fullName}"/></td>
-                            <td><c:out value="${s.roomNo}"/></td>
-                            <td><c:out value="${s.capacity}"/></td>
-                            <td class="text-end text-nowrap">
-                                <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
-                                    <a class="btn btn-sm btn-light" href="<c:url value='/academics/sections/${s.id}/edit'/>"><i class="bi bi-pencil"></i></a>
-                                    <form method="post" action="<c:url value='/academics/sections/${s.id}/delete'/>" class="d-inline"
-                                          data-confirm="Delete section <c:out value='${s.displayName}'/>? Students must be moved first.">
-                                        <sec:csrfInput/><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button>
-                                    </form>
-                                </sec:authorize>
-                            </td>
-                        </tr>
-                    </c:forEach>
-                    <c:if test="${empty sections}"><tr><td colspan="5" class="ss-empty">No sections yet.</td></tr></c:if>
-                    </tbody>
+                    <thead><tr><th>${terms.section}</th><th>${terms.classTeacher}</th><th>Room</th><th>Capacity</th><th></th></tr></thead>
+                    <tbody id="sectionRows"><tr><td colspan="5" class="ss-empty"><span class="spinner-border spinner-border-sm me-2"></span>Loading...</td></tr></tbody>
                 </table>
             </div>
         </div>
     </div>
 </div>
 
-<sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
-<div class="modal fade" id="classModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog"><div class="modal-content">
-        <form:form modelAttribute="classForm" action="${pageContext.request.contextPath}/academics/classes" method="post">
-            <div class="modal-header"><h5 class="modal-title">Add class</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-            <div class="modal-body"><div class="row g-3">
-                <ui:field path="name" label="Class name" required="true" col="col-8" placeholder="Class 9" maxlength="40"/>
-                <ui:field path="numericLevel" label="Level (0-12)" type="number" required="true" col="col-4"/>
-                <ui:field path="description" label="Description" col="col-12" maxlength="255"/>
-            </div></div>
-            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save</button></div>
-        </form:form>
+<c:if test="${canEdit}">
+<div class="modal fade" id="classModal" tabindex="-1" aria-labelledby="classModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form novalidate>
+            <div class="modal-header"><h5 class="modal-title" id="classModalTitle">Add ${terms.unit.toLowerCase()}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <div class="alert alert-danger" data-form-alert hidden></div>
+                <div class="row g-3">
+                    <div class="col-8"><label class="form-label required" for="className">${terms.unit} name</label>
+                        <input id="className" name="name" class="form-control" maxlength="40" placeholder="${terms.unitExample}" required>
+                        <div class="invalid-feedback d-block" data-error-for="name"></div></div>
+                    <div class="col-4"><label class="form-label required" for="classLevel">Order</label>
+                        <input id="classLevel" name="numericLevel" data-type="number" type="number" min="0" max="99" class="form-control" required>
+                        <div class="invalid-feedback d-block" data-error-for="numericLevel"></div></div>
+                    <div class="col-12"><label class="form-label" for="classDescription">Description</label>
+                        <input id="classDescription" name="description" class="form-control" maxlength="255">
+                        <div class="invalid-feedback d-block" data-error-for="description"></div></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Save</button></div>
+        </form>
     </div></div>
 </div>
-<div class="modal fade" id="sectionModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog"><div class="modal-content">
-        <form:form modelAttribute="sectionForm" action="${pageContext.request.contextPath}/academics/sections" method="post">
-            <div class="modal-header"><h5 class="modal-title">Add section</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-            <div class="modal-body"><div class="row g-3">
-                <div class="col-6">
-                    <form:label path="classId" cssClass="form-label required">Class</form:label>
-                    <form:select path="classId" cssClass="form-select" required="required">
-                        <form:option value="" label="Select"/>
-                        <form:options items="${classes}" itemValue="id" itemLabel="name"/>
-                    </form:select>
+
+<div class="modal fade" id="sectionModal" tabindex="-1" aria-labelledby="sectionModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form novalidate>
+            <div class="modal-header"><h5 class="modal-title" id="sectionModalTitle">Add ${terms.section.toLowerCase()}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <div class="alert alert-danger" data-form-alert hidden></div>
+                <div class="row g-3">
+                    <div class="col-6"><label class="form-label required" for="sectionClass">${terms.unit}</label>
+                        <select id="sectionClass" name="classId" data-type="number" class="form-select" required>
+                            <option value="">Select</option>
+                            <c:forEach var="c" items="${classes}"><option value="${c.id}"><c:out value="${c.name}"/></option></c:forEach>
+                        </select>
+                        <div class="invalid-feedback d-block" data-error-for="classId"></div></div>
+                    <div class="col-3"><label class="form-label required" for="sectionName">${terms.section}</label>
+                        <input id="sectionName" name="name" class="form-control" maxlength="10" placeholder="A" required>
+                        <div class="invalid-feedback d-block" data-error-for="name"></div></div>
+                    <div class="col-3"><label class="form-label required" for="sectionCapacity">Capacity</label>
+                        <input id="sectionCapacity" name="capacity" data-type="number" type="number" min="1" max="200" class="form-control" required>
+                        <div class="invalid-feedback d-block" data-error-for="capacity"></div></div>
+                    <div class="col-8"><label class="form-label" for="sectionTeacher">${terms.classTeacher}</label>
+                        <select id="sectionTeacher" name="classTeacherId" data-type="number" class="form-select">
+                            <option value="">None</option>
+                            <c:forEach var="t" items="${teachers}"><option value="${t.id}"><c:out value="${t.fullName}"/></option></c:forEach>
+                        </select>
+                        <div class="invalid-feedback d-block" data-error-for="classTeacherId"></div></div>
+                    <div class="col-4"><label class="form-label" for="sectionRoom">Room</label>
+                        <input id="sectionRoom" name="roomNo" class="form-control" maxlength="20">
+                        <div class="invalid-feedback d-block" data-error-for="roomNo"></div></div>
                 </div>
-                <ui:field path="name" label="Section" required="true" col="col-3" placeholder="A" maxlength="10"/>
-                <ui:field path="capacity" label="Capacity" type="number" required="true" col="col-3"/>
-                <div class="col-8">
-                    <form:label path="classTeacherId" cssClass="form-label">Class teacher</form:label>
-                    <form:select path="classTeacherId" cssClass="form-select">
-                        <form:option value="" label="None"/>
-                        <c:forEach var="t" items="${teachers}"><form:option value="${t.id}"><c:out value="${t.fullName}"/></form:option></c:forEach>
-                    </form:select>
-                </div>
-                <ui:field path="roomNo" label="Room" col="col-4" maxlength="20"/>
-            </div></div>
-            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save</button></div>
-        </form:form>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Save</button></div>
+        </form>
     </div></div>
 </div>
-</sec:authorize>
+</c:if>
 <%@ include file="/WEB-INF/views/common/footer.jspf" %>

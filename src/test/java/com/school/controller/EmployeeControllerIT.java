@@ -62,7 +62,7 @@ class EmployeeControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void exportExcel() throws Exception {
         mvc.perform(get("/employees/export"))
                 .andExpect(status().isOk())
@@ -90,7 +90,7 @@ class EmployeeControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void duplicateCodeRejected() throws Exception {
         long before = employeeRepository.count();
         mvc.perform(post("/employees").with(csrf())
@@ -103,7 +103,7 @@ class EmployeeControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void invalidFormRedisplays() throws Exception {
         mvc.perform(post("/employees").with(csrf()).param("firstName", "").param("phone", "12"))
                 .andExpect(status().isOk())
@@ -113,7 +113,7 @@ class EmployeeControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void changingClassTeacherToNonTeachingIsBlocked() throws Exception {
         Employee e = byCode("EMP-0001");   // class teacher of Class 8 A
         mvc.perform(post("/employees/" + e.getId()).with(csrf())
@@ -128,7 +128,7 @@ class EmployeeControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void adminCreatesLoginOnceAndDeletesEmployee() throws Exception {
         Employee e = byCode("EMP-0002");
         mvc.perform(post("/employees/" + e.getId() + "/create-login").with(csrf()))

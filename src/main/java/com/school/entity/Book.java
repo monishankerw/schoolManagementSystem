@@ -12,9 +12,9 @@ import java.util.Set;
 
 @Entity
 @Table(name = "books", indexes = @Index(name = "idx_book_title", columnList = "title"))
-public class Book extends BaseEntity {
+public class Book extends SchoolEntity {
 
-    @Column(nullable = false, unique = true, length = 20)
+    @Column(nullable = false, length = 20)
     private String isbn;
 
     @Column(nullable = false, length = 200)

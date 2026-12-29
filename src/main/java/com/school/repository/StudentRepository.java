@@ -55,6 +55,8 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 
     boolean existsByAdmissionNoIgnoreCase(String admissionNo);
 
+    boolean existsBySectionId(Long sectionId);
+
     /** Locks the student row so two simultaneous registrations cannot both link an account. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Student s left join fetch s.parent where lower(s.admissionNo) = lower(:admissionNo)")
@@ -71,10 +73,28 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     @Query("select max(s.id) from Student s")
     Long findMaxId();
 
-    @Query("select c.name, count(s) from Student s join s.section sec join sec.schoolClass c "
-            + "where s.status = com.school.entity.enums.StudentStatus.ACTIVE group by c.name, c.numericLevel order by c.numericLevel")
-    List<Object[]> countActiveByClass();
+    /** Rows of [class name, gender, count] of active students, classes in order. */
+    @Query("select c.name, s.gender, count(s) from Student s join s.section sec join sec.schoolClass c "
+            + "where s.status = com.school.entity.enums.StudentStatus.ACTIVE "
+            + "group by c.name, c.numericLevel, s.gender order by c.numericLevel, c.name")
+    List<Object[]> countActiveByClassAndGender();
 
-    @Query("select s.gender, count(s) from Student s where s.status = com.school.entity.enums.StudentStatus.ACTIVE group by s.gender")
-    List<Object[]> countActiveByGender();
+    /** Active students without a login. */
+    @Query(value = "select s from Student s join fetch s.section sec join fetch sec.schoolClass where s.user is null "
+            + "and s.status = com.school.entity.enums.StudentStatus.ACTIVE and (:q is null "
+            + "or lower(concat(s.firstName, ' ', coalesce(s.lastName, ''))) like lower(concat('%', :q, '%')) "
+            + "or lower(s.admissionNo) like lower(concat('%', :q, '%'))) order by s.firstName, s.lastName, s.id",
+            countQuery = "select count(s) from Student s where s.user is null "
+            + "and s.status = com.school.entity.enums.StudentStatus.ACTIVE and (:q is null "
+            + "or lower(concat(s.firstName, ' ', coalesce(s.lastName, ''))) like lower(concat('%', :q, '%')) "
+            + "or lower(s.admissionNo) like lower(concat('%', :q, '%')))")
+    Page<Student> findWithoutLogin(@Param("q") String q, Pageable pageable);
+
+    @Query("select s from Student s join fetch s.section sec join fetch sec.schoolClass where s.parent.id in :parentIds "
+            + "and s.status = com.school.entity.enums.StudentStatus.ACTIVE order by s.firstName")
+    List<Student> findActiveByParentIds(@Param("parentIds") java.util.Collection<Long> parentIds);
+
+    @Query("select s from Student s join fetch s.section sec join fetch sec.schoolClass left join fetch s.parent "
+            + "where s.admissionNo in :numbers")
+    List<Student> findWithFamilyByAdmissionNos(@Param("numbers") java.util.Collection<String> numbers);
 }

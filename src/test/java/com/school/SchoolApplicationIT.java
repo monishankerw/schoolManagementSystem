@@ -22,7 +22,7 @@ class SchoolApplicationIT {
 
     @Test
     void contextLoadsAndSchemaMatchesEntities() {
-        assertThat(roleRepository.count()).isEqualTo(7);
+        assertThat(roleRepository.count()).isEqualTo(9);
         assertThat(userRepository.findByUsernameIgnoreCase("admin")).isPresent();
     }
 }

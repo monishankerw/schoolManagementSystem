@@ -23,6 +23,9 @@ public interface BookIssueRepository extends JpaRepository<BookIssue, Long> {
     @Query("select i from BookIssue i join fetch i.book left join fetch i.student left join fetch i.employee where i.id = :id")
     Optional<BookIssue> findWithDetailsById(@Param("id") Long id);
 
+    @Query("select i from BookIssue i join fetch i.book where i.employee.id = :employeeId order by i.issueDate desc")
+    List<BookIssue> findByEmployeeId(@Param("employeeId") Long employeeId);
+
     @Query("select i from BookIssue i join fetch i.book where i.student.id = :studentId order by i.issueDate desc")
     List<BookIssue> findByStudentId(@Param("studentId") Long studentId);
 

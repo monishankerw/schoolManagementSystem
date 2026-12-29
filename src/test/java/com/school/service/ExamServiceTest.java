@@ -47,6 +47,10 @@ import static org.mockito.Mockito.when;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class ExamServiceTest {
 
+    @Mock
+    com.school.email.EmailEvents emailEvents;
+
+    @Mock com.school.repository.BulkSaveRepository bulkSave;
     @Mock ExamRepository examRepository;
     @Mock MarkRepository markRepository;
     @Mock ResultRepository resultRepository;
@@ -172,7 +176,7 @@ class ExamServiceTest {
         f.setSubjectId(1L);
         f.getRows().add(new MarksEntryForm.Row(11L, new BigDecimal("101"), false, null));
         assertThatThrownBy(() -> service.saveMarks(f)).isInstanceOf(BusinessException.class).hasMessageContaining("between 0 and 100");
-        verify(markRepository, never()).saveAll(any());
+        verify(bulkSave, never()).saveMarks(any());
     }
 
     @Test
@@ -197,7 +201,7 @@ class ExamServiceTest {
         assertThat(service.saveMarks(f)).isEqualTo(2);
 
         ArgumentCaptor<List<Mark>> captor = ArgumentCaptor.forClass(List.class);
-        verify(markRepository).saveAll(captor.capture());
+        verify(bulkSave).saveMarks(captor.capture());
         List<Mark> saved = captor.getValue();
         assertThat(saved.get(0).getGrade()).isEqualTo("B1");
         assertThat(saved.get(1).isAbsent()).isTrue();

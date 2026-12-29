@@ -60,8 +60,8 @@ nano .env        # set DB_PASSWORD, MYSQL_ROOT_PASSWORD, APP_ADMIN_PASSWORD, JWT
 
 Generate strong values with `openssl rand -base64 24` (and `openssl rand -base64 48` for `JWT_SECRET`).
 Keep `JWT_SECRET` stable: changing it signs everyone out of the API. All instances behind a load balancer must
-share the same value. Leave `SPRING_PROFILES_ACTIVE` empty in production
-(the `demo` profile loads sample data).
+share the same value. Set `SPRING_PROFILES_ACTIVE=prod` in production: it refuses to start
+while a required setting is missing (the `demo` and `dev` profiles load sample data).
 
 ## 5. Start
 
@@ -74,6 +74,13 @@ curl -fs http://127.0.0.1:8080/actuator/health
 
 Open `https://school.example.com`, sign in as the bootstrap admin, **change the password** (profile menu), then
 fill in Settings → School profile and academic year. Flyway creates and upgrades the schema automatically.
+
+### Email
+Set `APP_BASE_URL=https://school.example.com` and the credentials of one provider in `.env` (see
+[EMAIL.md](EMAIL.md)), restart, then choose the provider under Administration → Email → Settings and send a test.
+Outbound SMTP: AWS blocks port 25 on EC2 by default; the app uses port **587**, which is open. For Amazon SES use the
+same region as the instance and request production access. Run the email worker on every instance (claims are
+atomic) or set `MAIL_WORKER_ENABLED=false` on all but one.
 
 ## 6. HTTPS renewal
 
@@ -123,6 +130,24 @@ alternative is AWS Systems Manager Run Command or self-hosted runners.
 2. Remove the `db` service from `docker-compose.yml` (or run the WAR with `deploy/systemd/smartschool-jar.service`).
 3. Set `DB_URL=jdbc:mysql://<rds-endpoint>:3306/school_management?sslMode=REQUIRED&serverTimezone=Asia/Kolkata`.
 
+## 10a. Render (or another container host) with a hosted MySQL
+
+1. Create a **Web Service** from the repository; Render builds the `Dockerfile`. Health check path: `/actuator/health/readiness`.
+2. Set the environment: `SPRING_PROFILES_ACTIVE=prod`, `DB_URL=jdbc:mysql://<host>:<port>/<db>?sslMode=VERIFY_IDENTITY`,
+   `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `APP_BASE_URL=https://<your address>`, `APP_SUPER_ADMIN_PASSWORD`,
+   `FORWARD_HEADERS_STRATEGY=framework`, and the mail settings from [EMAIL.md](EMAIL.md).
+3. If the database uses its own certificate authority, import its CA into a PKCS12 truststore, add it as a secret file and set
+   `DB_TRUSTSTORE_URL=file:/etc/secrets/truststore.p12` and `TRUSTSTORE_PASSWORD`.
+
+Pictures and documents are kept in the database, so no disk is needed and they survive every deployment.
+
+## 10b. Upgrading to version V103 or later
+
+The migration renames roles: the former platform *owner* becomes `SUPER_ADMIN` and a school's *administrator* becomes `OWNER`.
+**Back up the database, stop every running copy of the old version, then start the new one.** An old copy would treat school
+owners as platform owners. The code for the administrator's sign-in changes from `OWNER` to `PLATFORM`; bookmarks to
+`/owner/schools` become `/admin/schools`. API clients have to use the new paths and role names.
+
 ## 11. Estimated monthly AWS cost (ap-south-1 Mumbai, on-demand, approximate)
 
 | Item | Option | ~USD / month |
@@ -147,9 +172,22 @@ Prices change; check the AWS Pricing Calculator. A 1-year Savings Plan cuts EC2 
 * `unattended-upgrades` enabled (installed by the script).
 * `JWT_SECRET` is at least 32 random bytes and never committed; rotate it if it may have leaked (all API tokens
   are then invalidated).
-* Nginx throttles `/login`, `/register` and `/api/auth/*`.
+* Nginx throttles `/login`, `/register`, `/forgot-password` and `/api/auth/*`.
+* SMTP credentials live only in `.env`; rotate the Gmail App Password / Brevo key / SES SMTP credentials if exposed.
 * `.env` permissions 600; rotate passwords yearly and when staff leave.
 * `COOKIE_SECURE=true` behind HTTPS; HSTS is set by Nginx.
 * MySQL never published; RDS not publicly accessible.
 * Backups encrypted and tested by restoring to a scratch instance every quarter.
 * Review Admin → Audit logs regularly; disable accounts of staff who leave (Users & roles).
+
+## Database speed
+
+Page time is roughly *round trips to MySQL x network delay*. Check the delay first; it matters more than any setting:
+
+- Run the app and MySQL in the **same cloud region**. About 1 ms per trip instead of 80 ms makes every page fast.
+- Keep the driver settings in `application.properties` (`auto-commit=false`, `useLocalSessionState`,
+  `readOnlyPropagatesToServer=false`, `rewriteBatchedStatements`, ...). They remove about four trips per transaction.
+- Auto-commit is off: code that writes through `JdbcTemplate` must run inside `@Transactional`, or the write is lost.
+- School profile, current year and branding are cached for 60 seconds. Changes made in the app show at once on that
+  server and within a minute on others. A change made directly in MySQL also takes up to a minute to show.
+- `PageQueryBudgetIT` opens every page and fails when one needs too many queries or transactions.

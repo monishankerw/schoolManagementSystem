@@ -12,7 +12,7 @@ import java.util.Set;
 
 @Entity
 @Table(name = "teachers")
-public class Teacher extends BaseEntity {
+public class Teacher extends SchoolEntity {
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "employee_id", nullable = false, unique = true)

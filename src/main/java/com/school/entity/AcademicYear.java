@@ -12,9 +12,9 @@ import java.util.Set;
 
 @Entity
 @Table(name = "academic_years")
-public class AcademicYear extends BaseEntity {
+public class AcademicYear extends SchoolEntity {
 
-    @Column(nullable = false, unique = true, length = 20)
+    @Column(nullable = false, length = 20)
     private String name;
 
     @Column(nullable = false)

@@ -12,9 +12,9 @@ import java.util.Set;
 
 @Entity
 @Table(name = "fee_receipts")
-public class FeeReceipt extends BaseEntity {
+public class FeeReceipt extends SchoolEntity {
 
-    @Column(nullable = false, unique = true, length = 30)
+    @Column(nullable = false, length = 30)
     private String receiptNo;
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)

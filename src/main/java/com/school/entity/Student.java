@@ -19,9 +19,9 @@ import java.util.Set;
                 @Index(name = "idx_student_name", columnList = "first_name, last_name"),
                 @Index(name = "idx_student_status", columnList = "status")
         })
-public class Student extends BaseEntity {
+public class Student extends SchoolEntity {
 
-    @Column(nullable = false, unique = true, length = 30)
+    @Column(nullable = false, length = 30)
     private String admissionNo;
 
     @Column(nullable = false, length = 60)

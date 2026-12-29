@@ -105,7 +105,7 @@ class StudentAttendanceControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void absenceNotifiesParentUser() throws Exception {
         Student first = studentRepository.findWithDetailsById(students.get(0).getId()).orElseThrow();
         User parentUser = first.getParent() != null ? first.getParent().getUser() : null;

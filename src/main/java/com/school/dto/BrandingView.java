@@ -13,15 +13,29 @@ public final class BrandingView {
     private final List<String> loginBackgrounds;
     private final List<String> dashboardBackgrounds;
     private final int rotationSeconds;
+    private final String themeCss;
+    private final String footerText;
 
     public BrandingView(String logoUrl, String faviconUrl, String studentPlaceholderUrl, List<String> loginBackgrounds,
-                        List<String> dashboardBackgrounds, int rotationSeconds) {
+                        List<String> dashboardBackgrounds, int rotationSeconds, String themeCss, String footerText) {
+        this.themeCss = themeCss;
+        this.footerText = footerText;
         this.logoUrl = logoUrl;
         this.faviconUrl = faviconUrl;
         this.studentPlaceholderUrl = studentPlaceholderUrl;
         this.loginBackgrounds = List.copyOf(loginBackgrounds);
         this.dashboardBackgrounds = List.copyOf(dashboardBackgrounds);
         this.rotationSeconds = rotationSeconds;
+    }
+
+    /** Rules for a style element; made only of checked colour values (see ThemeCss). */
+    public String getThemeCss() {
+        return themeCss;
+    }
+
+    /** Null when the school wrote none. */
+    public String getFooterText() {
+        return footerText;
     }
 
     public String getLogoUrl() {

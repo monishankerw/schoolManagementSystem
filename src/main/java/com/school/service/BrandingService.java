@@ -1,20 +1,22 @@
 package com.school.service;
 
+import com.school.dto.ThemeForm;
+import com.school.entity.SchoolSettings;
+import com.school.repository.SchoolSettingsRepository;
+import com.school.utility.ThemeCss;
+import com.school.tenancy.CurrentSchool;
+import com.school.tenancy.PerSchoolCache;
 import com.school.dto.BrandingView;
 import com.school.entity.MediaFile;
 import com.school.entity.School;
 import com.school.entity.enums.ImageSlot;
 import com.school.exception.BusinessException;
 import com.school.repository.MediaFileRepository;
-import com.school.repository.SchoolRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -29,44 +31,29 @@ public class BrandingService {
     private static final Duration TTL = Duration.ofSeconds(60);
 
     private final MediaFileRepository mediaRepository;
-    private final SchoolRepository schoolRepository;
+    private final SchoolContext schoolContext;
     private final AuditService auditService;
+    private final SchoolSettingsRepository settingsRepository;
 
-    private volatile BrandingView cached;
-    private volatile Instant cachedAt = Instant.EPOCH;
+    private final PerSchoolCache<BrandingView> cached;
 
-    public BrandingService(MediaFileRepository mediaRepository, SchoolRepository schoolRepository,
-                           AuditService auditService) {
+    public BrandingService(MediaFileRepository mediaRepository, SchoolContext schoolContext, CurrentSchool currentSchool,
+                           AuditService auditService, SchoolSettingsRepository settingsRepository) {
+        this.settingsRepository = settingsRepository;
         this.mediaRepository = mediaRepository;
-        this.schoolRepository = schoolRepository;
+        this.schoolContext = schoolContext;
+        this.cached = new PerSchoolCache<>(currentSchool, TTL, this::load);
         this.auditService = auditService;
     }
 
-    @Transactional(readOnly = true)
+    /** Not transactional: a cached answer must not cost a trip to the database. */
     public BrandingView current() {
-        BrandingView view = cached;
-        if (view == null || Instant.now().isAfter(cachedAt.plus(TTL))) {
-            view = load();
-            cached = view;
-            cachedAt = Instant.now();
-        }
-        return view;
+        return cached.get();
     }
 
-    /**
-     * Drops the cached view now and again when the current transaction finishes (commit or rollback), so a request
-     * that reads during the transaction cannot keep a stale view in the cache.
-     */
+    /** Drops the cached view now and again when the current transaction finishes. */
     public void invalidate() {
-        cached = null;
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCompletion(int status) {
-                    cached = null;
-                }
-            });
-        }
+        cached.invalidate();
     }
 
     /** Seconds between automatic background changes: 0 (off) or 3 to 3600. */
@@ -75,7 +62,7 @@ public class BrandingService {
         if (seconds != 0 && (seconds < 3 || seconds > 3600)) {
             throw new BusinessException("Rotation interval must be 0 (off) or between 3 and 3600 seconds.");
         }
-        School school = schoolRepository.findFirstByOrderByIdAsc()
+        School school = schoolContext.findCurrentSchool()
                 .orElseThrow(() -> new BusinessException("School profile is missing"));
         school.setBackgroundRotationSeconds(seconds);
         auditService.log("UPDATE", "School", school.getId(), "Background rotation set to " + seconds + " s");
@@ -83,12 +70,43 @@ public class BrandingService {
         return load();
     }
 
+    @Transactional(readOnly = true)
+    public ThemeForm theme() {
+        ThemeForm form = new ThemeForm();
+        settingsRepository.findCurrent().ifPresent(s -> org.springframework.beans.BeanUtils.copyProperties(s, form));
+        return form;
+    }
+
+    /** Saves the colours and footer; every page shows them from the next click. */
+    @Transactional
+    public BrandingView updateTheme(ThemeForm form) {
+        SchoolSettings s = settingsRepository.findCurrent().orElseGet(SchoolSettings::new);
+        s.setPrimaryColor(orNull(form.getPrimaryColor()));
+        s.setSecondaryColor(orNull(form.getSecondaryColor()));
+        s.setBackgroundColor(orNull(form.getBackgroundColor()));
+        s.setSidebarColor(orNull(form.getSidebarColor()));
+        s.setHeaderColor(orNull(form.getHeaderColor()));
+        s.setButtonColor(orNull(form.getButtonColor()));
+        s.setFooterText(orNull(form.getFooterText()));
+        settingsRepository.saveAndFlush(s);
+        auditService.log("UPDATE", "SchoolSettings", s.getId(), "Theme colours and footer changed");
+        invalidate();
+        return load();
+    }
+
+    private static String orNull(String value) {
+        return StringUtils.hasText(value) ? value.trim() : null;
+    }
+
     private BrandingView load() {
         Map<ImageSlot, List<String>> urls = new EnumMap<>(ImageSlot.class);
         for (MediaFile m : mediaRepository.findActiveBranding()) {
             urls.computeIfAbsent(m.getSlot(), k -> new java.util.ArrayList<>()).add(m.getUrl());
         }
-        School school = schoolRepository.findFirstByOrderByIdAsc().orElse(null);
+        School school = schoolContext.findCurrentSchool().orElse(null);
+        SchoolSettings settings = school == null ? null : settingsRepository.findCurrent().orElse(null);
+        String theme = settings == null ? "" : ThemeCss.of(settings.getPrimaryColor(), settings.getSecondaryColor(),
+                settings.getBackgroundColor(), settings.getSidebarColor(), settings.getHeaderColor(), settings.getButtonColor());
         String schoolLogo = school != null && StringUtils.hasText(school.getLogoUrl()) ? school.getLogoUrl() : null;
         int rotation = school != null && school.getBackgroundRotationSeconds() != null
                 ? school.getBackgroundRotationSeconds() : 8;
@@ -98,7 +116,7 @@ public class BrandingService {
                 last(urls, ImageSlot.STUDENT_PLACEHOLDER, null),
                 all(urls, ImageSlot.LOGIN_BACKGROUND),
                 all(urls, ImageSlot.DASHBOARD_BACKGROUND),
-                rotation);
+                rotation, theme, settings == null ? null : settings.getFooterText());
     }
 
     /** Single slots: the active upload, else the configured fallback, else the bundled default. */

@@ -11,6 +11,7 @@
                 <li>Username <strong><c:out value="${e.key}"/></strong> &mdash; password <code><c:out value="${e.value}"/></code></li>
             </c:forEach>
         </ul>
+        <ui:loginMail/>
     </div>
 </c:if>
 
@@ -31,13 +32,13 @@
                 </div>
             </div>
             <div class="card-footer bg-transparent d-flex flex-wrap gap-2 justify-content-center ss-no-print">
-                <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+                <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                     <a class="btn btn-sm btn-primary" href="<c:url value='/students/${student.id}/edit'/>"><i class="bi bi-pencil me-1"></i>Edit</a>
                 </sec:authorize>
-                <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
+                <sec:authorize access="hasAnyRole('OWNER','ACCOUNTANT')">
                     <a class="btn btn-sm btn-success" href="<c:url value='/fees/collect/${student.id}'/>"><i class="bi bi-cash me-1"></i>Collect fee</a>
                 </sec:authorize>
-                <sec:authorize access="hasRole('ADMIN')">
+                <sec:authorize access="hasRole('OWNER')">
                     <c:if test="${empty student.user or (not empty student.parent and empty student.parent.user)}">
                         <form method="post" action="<c:url value='/students/${student.id}/accounts'/>" class="d-inline"
                               data-confirm="Create portal logins for this student and parent?">
@@ -48,11 +49,11 @@
                 </sec:authorize>
                 <button type="button" class="btn btn-sm btn-light" data-print><i class="bi bi-printer"></i></button>
             </div>
-            <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+            <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
             <div class="card-footer bg-transparent ss-no-print">
                 <form method="post" action="<c:url value='/students/${student.id}/photo'/>" enctype="multipart/form-data" class="d-flex gap-2">
                     <sec:csrfInput/>
-                    <input type="file" name="file" accept="image/png,image/jpeg,image/webp,image/gif" class="form-control form-control-sm" required aria-label="Student photo">
+                    <input type="file" name="file" accept="image/png,image/jpeg,image/webp" class="form-control form-control-sm" required aria-label="Student photo">
                     <button class="btn btn-sm btn-outline-primary text-nowrap" type="submit"><i class="bi bi-upload me-1"></i>Photo</button>
                 </form>
                 <c:if test="${fn:startsWith(student.photoUrl, '/media/')}">
@@ -78,7 +79,7 @@
                     <dd class="col-sm-9"><c:out value="${student.address}"/> <c:out value="${student.city}"/> <c:out value="${student.state}"/> <c:out value="${student.pincode}"/></dd>
                     <dt class="col-sm-3">Admission date</dt><dd class="col-sm-3"><c:out value="${student.admissionDate}"/></dd>
                     <dt class="col-sm-3">Application no</dt><dd class="col-sm-3"><c:out value="${admission.applicationNo}"/></dd>
-                    <dt class="col-sm-3">Previous school</dt><dd class="col-sm-9"><c:out value="${empty admission.previousSchool ? '-' : admission.previousSchool}"/></dd>
+                    <dt class="col-sm-3">Previous school or college</dt><dd class="col-sm-9"><c:out value="${empty admission.previousSchool ? '-' : admission.previousSchool}"/></dd>
                 </dl>
             </div>
         </div>
@@ -95,7 +96,7 @@
                 </dl>
             </div>
         </div>
-        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','ACCOUNTANT')">
+        <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL','ACCOUNTANT')">
         <div class="card">
             <div class="card-header">Fees &mdash; <c:out value="${currentYear.name}"/></div>
             <div class="table-responsive">
@@ -118,7 +119,7 @@
                             </td>
                         </tr>
                     </c:forEach>
-                    <c:if test="${empty dues}"><tr><td colspan="6" class="ss-empty">No fee structure defined for this class.</td></tr></c:if>
+                    <c:if test="${empty dues}"><tr><td colspan="6" class="ss-empty">No fee structure defined for this ${terms.unit.toLowerCase()}.</td></tr></c:if>
                     </tbody>
                 </table>
             </div>
@@ -141,4 +142,24 @@
         </sec:authorize>
     </div>
 </div>
+<c:if test="${documents != null}">
+    <div class="card mt-3 ss-no-print"><div class="card-header">Documents</div>
+        <ul class="list-group list-group-flush">
+            <c:forEach var="d" items="${documents}">
+                <li class="list-group-item d-flex justify-content-between align-items-center"><a href="<c:url value='/documents/${d.id}/file'/>"><i class="bi bi-file-earmark me-1"></i><c:out value="${d.title}"/></a>
+                    <form method="post" action="<c:url value='/documents/${d.id}/delete'/>" data-confirm="Delete this document?"><sec:csrfInput/>
+                        <button class="btn btn-sm btn-light text-danger" title="Delete"><i class="bi bi-trash"></i></button></form></li>
+            </c:forEach>
+            <c:if test="${empty documents}"><li class="list-group-item text-secondary">No documents yet.</li></c:if>
+        </ul>
+        <div class="card-body border-top">
+            <form method="post" action="<c:url value='/documents'/>" enctype="multipart/form-data" class="row g-2">
+                <sec:csrfInput/><input type="hidden" name="studentId" value="${student.id}">
+                <div class="col-md-5"><input class="form-control form-control-sm" name="title" placeholder="Title, e.g. Birth certificate" aria-label="Title" maxlength="150" required></div>
+                <div class="col-md-5"><input class="form-control form-control-sm" type="file" name="file" accept="application/pdf,image/png,image/jpeg,image/webp" aria-label="File" data-preview="none" data-max-bytes="5242880" required></div>
+                <div class="col-md-2"><button class="btn btn-sm btn-primary w-100" data-loading-text="Uploading..."><i class="bi bi-upload me-1"></i>Add</button></div>
+            </form>
+            <div class="form-text">PDF, JPG, PNG or WebP, up to 5 MB.</div>
+        </div></div>
+</c:if>
 <%@ include file="/WEB-INF/views/common/footer.jspf" %>

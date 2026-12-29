@@ -44,10 +44,18 @@ public class EmployeeController {
             "joiningDate", "employeeType", "status");
     private static final Sort DEFAULT_SORT = Sort.by("firstName").and(Sort.by("lastName"));
 
+    private final com.school.service.DocumentService documents;
+    private final com.school.service.PermissionService permissions;
     private final EmployeeService employeeService;
     private final SalaryService salaryService;
 
-    public EmployeeController(EmployeeService employeeService, SalaryService salaryService) {
+    private final com.school.service.LoginMailNotes mailNotes;
+
+    public EmployeeController(EmployeeService employeeService, SalaryService salaryService,
+            com.school.service.DocumentService documents, com.school.service.PermissionService permissions, com.school.service.LoginMailNotes mailNotes) {
+        this.mailNotes = mailNotes;
+        this.documents = documents;
+        this.permissions = permissions;
         this.employeeService = employeeService;
         this.salaryService = salaryService;
     }
@@ -106,7 +114,7 @@ public class EmployeeController {
     }
 
     @GetMapping("/new")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public String newForm(Model model) {
         EmployeeForm form = new EmployeeForm();
         form.setJoiningDate(LocalDate.now());
@@ -115,7 +123,7 @@ public class EmployeeController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public String create(@Valid @ModelAttribute("employeeForm") EmployeeForm form, BindingResult result,
                          Model model, RedirectAttributes redirect) {
         if (result.hasErrors()) {
@@ -128,25 +136,29 @@ public class EmployeeController {
     }
 
     @GetMapping("/{id}")
-    public String view(@PathVariable Long id, Model model) {
+    public String view(@PathVariable Long id, Model model, jakarta.servlet.http.HttpServletRequest request) {
         Employee employee = employeeService.get(id);
         model.addAttribute("employee", employee);
         model.addAttribute("teacher", employeeService.teacherOf(id));
         model.addAttribute("salaryStructure", salaryService.structureOf(id));
         model.addAttribute("salaryPayments", salaryService.paymentsOf(id));
-        model.addAttribute("loginRoles", Arrays.asList(RoleName.ACCOUNTANT, RoleName.LIBRARIAN, RoleName.TEACHER));
+        model.addAttribute("loginRoles", Arrays.asList(RoleName.EMPLOYEE, RoleName.ACCOUNTANT, RoleName.LIBRARIAN, RoleName.TEACHER));
+        if (request.isUserInRole("OWNER") || request.isUserInRole("PRINCIPAL") && permissions.of(com.school.entity.enums.RoleName.PRINCIPAL)
+                .contains(com.school.entity.enums.Permission.DOCUMENTS)) {
+            model.addAttribute("documents", documents.ofEmployee(id));
+        }
         return "employee/view";
     }
 
     @GetMapping("/{id}/edit")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public String editForm(@PathVariable Long id, Model model) {
         model.addAttribute("employeeForm", employeeService.formFor(id));
         return formView(model);
     }
 
     @PostMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public String update(@PathVariable Long id, @Valid @ModelAttribute("employeeForm") EmployeeForm form,
                          BindingResult result, Model model, RedirectAttributes redirect) {
         form.setId(id);
@@ -159,7 +171,7 @@ public class EmployeeController {
     }
 
     @PostMapping("/{id}/delete")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public String delete(@PathVariable Long id, RedirectAttributes redirect) {
         employeeService.delete(id);
         redirect.addFlashAttribute("successMessage", "Employee deleted.");
@@ -167,12 +179,13 @@ public class EmployeeController {
     }
 
     @PostMapping("/{id}/create-login")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public String createLogin(@PathVariable Long id, @RequestParam(required = false) RoleName role,
                               RedirectAttributes redirect) {
         String password = employeeService.createLoginAccount(id, role);
         Employee employee = employeeService.get(id);
         redirect.addFlashAttribute("createdAccounts", Map.of(employee.getUser().getUsername(), password));
+        redirect.addFlashAttribute("mailNotes", mailNotes.of(java.util.List.of(employee.getUser().getUsername())));
         redirect.addFlashAttribute("successMessage", "Login created. Share the temporary password securely.");
         return "redirect:/employees/" + id;
     }

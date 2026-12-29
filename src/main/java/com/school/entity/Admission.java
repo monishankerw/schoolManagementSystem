@@ -14,9 +14,9 @@ import java.util.Set;
 
 @Entity
 @Table(name = "admissions")
-public class Admission extends BaseEntity {
+public class Admission extends SchoolEntity {
 
-    @Column(nullable = false, unique = true, length = 30)
+    @Column(nullable = false, length = 30)
     private String applicationNo;
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)

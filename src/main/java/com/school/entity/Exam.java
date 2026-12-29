@@ -15,7 +15,7 @@ import java.util.Set;
 @Entity
 @Table(name = "exams", uniqueConstraints =
         @UniqueConstraint(name = "uk_exam", columnNames = {"name", "academic_year_id", "class_id"}))
-public class Exam extends BaseEntity {
+public class Exam extends SchoolEntity {
 
     @Column(nullable = false, length = 100)
     private String name;

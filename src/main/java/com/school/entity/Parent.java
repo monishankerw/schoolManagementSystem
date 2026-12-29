@@ -12,7 +12,7 @@ import java.util.Set;
 
 @Entity
 @Table(name = "parents")
-public class Parent extends BaseEntity {
+public class Parent extends SchoolEntity {
 
     @Column(length = 120)
     private String fatherName;

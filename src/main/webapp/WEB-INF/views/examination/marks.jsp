@@ -31,7 +31,7 @@
             <form:errors path="*" cssClass="alert alert-danger d-block" element="div"/>
             <div class="table-responsive">
                 <table class="table align-middle">
-                    <thead><tr><th>Section</th><th>Roll</th><th>Student</th><th style="width:140px">Marks</th><th>Absent</th><th>Grade</th><th>Remarks</th></tr></thead>
+                    <thead><tr><th>${terms.section}</th><th>Roll</th><th>Student</th><th style="width:140px">Marks</th><th>Absent</th><th>Grade</th><th>Remarks</th></tr></thead>
                     <tbody>
                     <c:forEach var="row" items="${marksEntryForm.rows}" varStatus="i">
                         <tr>
@@ -54,7 +54,7 @@
                     </tbody>
                 </table>
                 <c:if test="${empty marksEntryForm.rows}">
-                    <div class="ss-empty"><i class="bi bi-people"></i>No active students in this class.</div>
+                    <div class="ss-empty"><i class="bi bi-people"></i>No active students in this ${terms.unit.toLowerCase()}.</div>
                 </c:if>
             </div>
             <div class="small text-secondary">Leave marks blank for students not yet evaluated. Absent students get no marks and fail the exam.</div>

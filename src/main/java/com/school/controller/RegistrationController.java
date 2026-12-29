@@ -31,6 +31,9 @@ public class RegistrationController {
         if (user != null) {
             return "redirect:/";
         }
+        if (!registrationService.isEnabled()) {
+            return "redirect:/register/request";   // ask the owner instead
+        }
         model.addAttribute("registrationForm", new RegistrationForm());
         return view(model);
     }
@@ -38,6 +41,9 @@ public class RegistrationController {
     @PostMapping
     public String register(@Valid @ModelAttribute("registrationForm") RegistrationForm form, BindingResult result,
                            Model model) {
+        if (!registrationService.isEnabled()) {
+            return "redirect:/login";
+        }
         if (result.hasErrors()) {
             return view(model);
         }
@@ -54,7 +60,7 @@ public class RegistrationController {
     }
 
     private String view(Model model) {
-        model.addAttribute("registrationEnabled", registrationService.isEnabled());
+        model.addAttribute("registrationEnabled", true);
         model.addAttribute("accountTypes", RegistrationType.values());
         return "register";
     }

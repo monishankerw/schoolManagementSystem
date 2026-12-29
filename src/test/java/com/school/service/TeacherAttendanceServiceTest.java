@@ -32,6 +32,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class TeacherAttendanceServiceTest {
 
+    @Mock com.school.repository.BulkSaveRepository bulkSave;
     @Mock TeacherRepository teacherRepository;
     @Mock TeacherAttendanceRepository attendanceRepository;
     @Mock CurrentUserService currentUserService;
@@ -43,7 +44,8 @@ class TeacherAttendanceServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new TeacherAttendanceService(teacherRepository, attendanceRepository, currentUserService, auditService);
+        service = new TeacherAttendanceService(teacherRepository, attendanceRepository, currentUserService, auditService,
+                bulkSave);
         t1 = teacher(1L, "EMP-0001", "Anita");
         t2 = teacher(2L, "EMP-0002", "Rajesh");
     }
@@ -98,7 +100,7 @@ class TeacherAttendanceServiceTest {
         assertThatThrownBy(() -> service.loadSheet(tomorrow)).isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> service.saveSheet(sheet(tomorrow, row(1L, AttendanceStatus.PRESENT))))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("future");
-        verify(attendanceRepository, never()).saveAll(any());
+        verify(bulkSave, never()).saveTeacherAttendance(any());
     }
 
     @Test
@@ -117,7 +119,7 @@ class TeacherAttendanceServiceTest {
 
         assertThat(saved).isEqualTo(2);
         ArgumentCaptor<List<TeacherAttendance>> captor = ArgumentCaptor.forClass(List.class);
-        verify(attendanceRepository).saveAll(captor.capture());
+        verify(bulkSave).saveTeacherAttendance(captor.capture());
         List<TeacherAttendance> list = captor.getValue();
         assertThat(list.get(0)).isSameAs(existing);
         assertThat(existing.getStatus()).isEqualTo(AttendanceStatus.ABSENT);

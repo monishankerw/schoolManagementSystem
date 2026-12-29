@@ -12,7 +12,7 @@ import java.util.Set;
 
 @Entity
 @Table(name = "notifications", indexes = @Index(name = "idx_notification_user", columnList = "user_id, seen"))
-public class Notification extends BaseEntity {
+public class Notification extends SchoolEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)

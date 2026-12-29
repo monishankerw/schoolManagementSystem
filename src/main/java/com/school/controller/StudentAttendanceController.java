@@ -28,7 +28,7 @@ import java.util.List;
 
 @Controller
 @RequestMapping("/attendance/students")
-@PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','TEACHER')")
+@PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','TEACHER')")
 public class StudentAttendanceController {
 
     private final StudentAttendanceService attendanceService;

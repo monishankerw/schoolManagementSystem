@@ -14,7 +14,7 @@ import java.util.Set;
 
 @Entity
 @Table(name = "book_issues", indexes = @Index(name = "idx_book_issue_status", columnList = "status, due_date"))
-public class BookIssue extends BaseEntity {
+public class BookIssue extends SchoolEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "book_id", nullable = false)

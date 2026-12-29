@@ -17,15 +17,23 @@
         <div class="ss-toolbar">
             <form method="get" action="<c:url value='/fees/pending'/>">
                 <select name="classId" class="form-select" data-autosubmit>
-                    <option value="">All classes</option>
+                    <option value="">All ${terms.units.toLowerCase()}</option>
                     <c:forEach var="c" items="${classes}"><option value="${c.id}" ${c.id == classId ? 'selected' : ''}><c:out value="${c.name}"/></option></c:forEach>
                 </select>
             </form>
+            <div class="d-flex gap-2">
+            <sec:authorize access="hasAnyRole('OWNER','ACCOUNTANT')">
+                <form method="post" action="<c:url value='/fees/pending/remind'/>" data-confirm="Email a fee reminder to the parents listed here?">
+                    <sec:csrfInput/><c:if test="${not empty classId}"><input type="hidden" name="classId" value="${classId}"></c:if>
+                    <button class="btn btn-outline-primary" type="submit"><i class="bi bi-envelope me-1"></i>Email reminders</button>
+                </form>
+            </sec:authorize>
             <a class="btn btn-outline-success" href="<c:url value='/fees/pending/export'/>${empty classId ? '' : '?classId='.concat(classId)}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+            </div>
         </div>
         <div class="table-responsive">
             <table class="table table-hover">
-                <thead><tr><th>Student</th><th>Class</th><th>Parent phone</th><th class="text-end">Total due</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th>Overdue</th><th></th></tr></thead>
+                <thead><tr><th>Student</th><th>${terms.unit}</th><th>Parent phone</th><th class="text-end">Total due</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th>Overdue</th><th></th></tr></thead>
                 <tbody>
                 <c:forEach var="r" items="${rows}">
                     <tr>
@@ -38,7 +46,7 @@
                         <td class="text-end fw-bold text-danger">&#8377;<fmt:formatNumber value="${r.balance}" minFractionDigits="2"/></td>
                         <td><c:if test="${r.overdueHeads > 0}"><span class="badge text-bg-danger"><c:out value="${r.overdueHeads}"/> overdue</span></c:if></td>
                         <td class="text-end">
-                            <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
+                            <sec:authorize access="hasAnyRole('OWNER','ACCOUNTANT')">
                                 <a class="btn btn-sm btn-success" href="<c:url value='/fees/collect/${r.student.id}'/>"><i class="bi bi-cash"></i> Collect</a>
                             </sec:authorize>
                         </td>

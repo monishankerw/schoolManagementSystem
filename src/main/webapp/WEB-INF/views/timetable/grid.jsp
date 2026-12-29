@@ -6,7 +6,7 @@
 <div class="card mb-3 ss-no-print">
     <div class="card-body ss-toolbar">
         <form method="get" action="<c:url value='/timetable'/>">
-            <select name="sectionId" class="form-select" data-autosubmit aria-label="Section">
+            <select name="sectionId" class="form-select" data-autosubmit aria-label="${terms.section}">
                 <c:forEach var="s" items="${sections}">
                     <option value="${s.id}" ${mode == 'section' and s.id == sectionId ? 'selected' : ''}><c:out value="${s.displayName}"/></option>
                 </c:forEach>
@@ -18,7 +18,7 @@
                 <a class="btn ${mode == 'my' ? 'btn-primary' : 'btn-outline-primary'}" href="<c:url value='/timetable/my'/>"><i class="bi bi-person-workspace me-1"></i>My timetable</a>
             </sec:authorize>
             <div class="dropdown">
-                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-person me-1"></i>Teacher view</button>
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-person me-1"></i>${terms.teacher} view</button>
                 <ul class="dropdown-menu dropdown-menu-end" style="max-height:320px;overflow:auto">
                     <c:forEach var="t" items="${teachers}">
                         <li><a class="dropdown-item" href="<c:url value='/timetable/teacher/${t.id}'/>"><c:out value="${t.fullName}"/></a></li>
@@ -34,8 +34,8 @@
     <div class="card-header d-flex justify-content-between align-items-center">
         <span><i class="bi bi-calendar3-week me-2"></i>
             <c:choose>
-                <c:when test="${mode == 'section'}">Class timetable &ndash; <c:out value="${section.displayName}"/></c:when>
-                <c:otherwise>Teacher timetable &ndash; <c:out value="${teacher.fullName}"/></c:otherwise>
+                <c:when test="${mode == 'section'}">${terms.unit} timetable &ndash; <c:out value="${section.displayName}"/></c:when>
+                <c:otherwise>${terms.teacher} timetable &ndash; <c:out value="${teacher.fullName}"/></c:otherwise>
             </c:choose>
         </span>
         <c:if test="${not empty grid}"><span class="small text-secondary">${grid.entryCount} periods scheduled</span></c:if>
@@ -43,7 +43,7 @@
     <div class="card-body">
         <c:choose>
             <c:when test="${empty grid}">
-                <div class="ss-empty"><i class="bi bi-calendar3-week"></i>No sections configured yet.</div>
+                <div class="ss-empty"><i class="bi bi-calendar3-week"></i>No ${terms.sections.toLowerCase()} configured yet.</div>
             </c:when>
             <c:otherwise>
                 <div class="table-responsive">
@@ -72,7 +72,7 @@
                                                         <c:otherwise><div class="small"><c:out value="${slot.section.displayName}"/></div></c:otherwise>
                                                     </c:choose>
                                                     <c:if test="${not empty slot.roomNo}"><div class="small text-secondary">Room <c:out value="${slot.roomNo}"/></div></c:if>
-                                                    <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+                                                    <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                                                         <div class="mt-1 ss-no-print">
                                                             <a class="btn btn-sm btn-light py-0" href="<c:url value='/timetable/${slot.id}/edit'/>" title="Edit"><i class="bi bi-pencil"></i></a>
                                                             <form method="post" action="<c:url value='/timetable/${slot.id}/delete'/>" class="d-inline" data-confirm="Remove this period from the timetable?">
@@ -84,7 +84,7 @@
                                                 </div>
                                             </c:when>
                                             <c:when test="${mode == 'section'}">
-                                                <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+                                                <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                                                     <a class="btn btn-sm btn-light text-secondary ss-no-print" title="Add period"
                                                        href="<c:url value='/timetable/new?sectionId=${section.id}&day=${row.day}&period=${vs.index + 1}'/>"><i class="bi bi-plus"></i></a>
                                                 </sec:authorize>

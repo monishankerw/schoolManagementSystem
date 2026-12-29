@@ -15,6 +15,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 class UtilityTest {
 
     @Test
+    void generatedPasswordsAlwaysPassThePolicy() {
+        for (int i = 0; i < 5_000; i++) {
+            assertThat(com.school.security.PasswordPolicy.isStrong(ReferenceGenerator.randomPassword(10))).isTrue();
+        }
+    }
+
+    @Test
     void amountInWordsUsesIndianNumbering() {
         assertThat(AmountInWords.convert(new BigDecimal("125000"))).isEqualTo("Rupees One Lakh Twenty Five Thousand Only");
         assertThat(AmountInWords.convert(new BigDecimal("10500000.50")))

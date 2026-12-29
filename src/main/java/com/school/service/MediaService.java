@@ -1,5 +1,8 @@
 package com.school.service;
 
+import com.school.entity.User;
+import com.school.repository.UserRepository;
+import com.school.security.SecurityUser;
 import com.school.entity.MediaContent;
 import com.school.entity.MediaFile;
 import com.school.entity.Student;
@@ -36,10 +39,13 @@ public class MediaService {
     private static final Map<ImageSlot, long[]> RULES = Map.of(
             ImageSlot.LOGIN_BACKGROUND, new long[]{5L * 1024 * 1024, 800},
             ImageSlot.DASHBOARD_BACKGROUND, new long[]{5L * 1024 * 1024, 800},
-            ImageSlot.LOGO, new long[]{1024L * 1024, 32},
+            ImageSlot.LOGO, new long[]{500L * 1024, 32},
             ImageSlot.FAVICON, new long[]{512L * 1024, 16},
             ImageSlot.STUDENT_PLACEHOLDER, new long[]{1024L * 1024, 32},
-            ImageSlot.STUDENT_PHOTO, new long[]{2L * 1024 * 1024, 64});
+            ImageSlot.STUDENT_PHOTO, new long[]{1024L * 1024, 64},
+            ImageSlot.USER_PHOTO, new long[]{1024L * 1024, 64});
+    /** GIFs uploaded earlier are still shown, new ones are not accepted. */
+    private static final java.util.Set<String> ACCEPTED = java.util.Set.of("image/png", "image/jpeg", "image/webp");
     private static final int MAX_DIMENSION = 10_000;
     private static final int MAX_ACTIVE_BACKGROUNDS = 12;
 
@@ -49,10 +55,15 @@ public class MediaService {
     private final CurrentUserService currentUserService;
     private final BrandingService brandingService;
     private final AuditService auditService;
+    private final UserRepository userRepository;
+    private final PortalAccessService portalAccess;
 
     public MediaService(MediaFileRepository mediaRepository, MediaContentRepository contentRepository,
                         StudentRepository studentRepository, CurrentUserService currentUserService,
-                        BrandingService brandingService, AuditService auditService) {
+                        BrandingService brandingService, AuditService auditService, UserRepository userRepository,
+                        PortalAccessService portalAccess) {
+        this.userRepository = userRepository;
+        this.portalAccess = portalAccess;
         this.mediaRepository = mediaRepository;
         this.contentRepository = contentRepository;
         this.studentRepository = studentRepository;
@@ -63,8 +74,8 @@ public class MediaService {
 
     @Transactional(readOnly = true)
     public List<MediaFile> brandingImages(ImageSlot slot) {
-        if (slot == ImageSlot.STUDENT_PHOTO) {
-            throw new BusinessException("Student photos are managed from the student's profile.");
+        if (slot != null && !slot.isBranding()) {
+            throw new BusinessException("Photos of people are managed from their profile.");
         }
         return mediaRepository.findBranding(slot);
     }
@@ -77,7 +88,7 @@ public class MediaService {
     /** Upload a branding image. For single-image slots the new image replaces the current one immediately. */
     @Transactional
     public MediaFile upload(ImageSlot slot, byte[] bytes, String originalName, String altText) {
-        if (slot == null || slot == ImageSlot.STUDENT_PHOTO) {
+        if (slot == null || !slot.isBranding()) {
             throw new BusinessException("Choose a valid image slot.");
         }
         if (slot.isMultiple() && mediaRepository.findActiveBySlot(slot).size() >= MAX_ACTIVE_BACKGROUNDS) {
@@ -98,8 +109,8 @@ public class MediaService {
     @Transactional
     public MediaFile update(Long id, Boolean active, Integer sortOrder, String altText) {
         MediaFile media = get(id);
-        if (media.getSlot() == ImageSlot.STUDENT_PHOTO) {
-            throw new BusinessException("Student photos are managed from the student's profile.");
+        if (!media.getSlot().isBranding()) {
+            throw new BusinessException("Photos of people are managed from their profile.");
         }
         if (active != null && active && media.getSlot().isMultiple() && !media.isActive()
                 && mediaRepository.findActiveBySlot(media.getSlot()).size() >= MAX_ACTIVE_BACKGROUNDS) {
@@ -127,8 +138,8 @@ public class MediaService {
     @Transactional
     public void delete(Long id) {
         MediaFile media = get(id);
-        if (media.getSlot() == ImageSlot.STUDENT_PHOTO) {
-            throw new BusinessException("Remove student photos from the student's profile.");
+        if (!media.getSlot().isBranding()) {
+            throw new BusinessException("Photos of people are managed from their profile.");
         }
         remove(media);
         auditService.log("DELETE", "MediaFile", id, media.getSlot() + " image '" + media.getOriginalName() + "'");
@@ -141,7 +152,7 @@ public class MediaService {
         Student student = studentRepository.findById(studentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Student", studentId));
         MediaFile media = store(ImageSlot.STUDENT_PHOTO, bytes, originalName, student.getFullName());
-        deleteUploadedPhoto(student);
+        deletePhoto(student.getPhotoUrl(), ImageSlot.STUDENT_PHOTO);
         student.setPhotoUrl(media.getUrl());
         auditService.log("UPLOAD", "Student", studentId, "Photo updated for " + student.getAdmissionNo());
         return media;
@@ -151,9 +162,55 @@ public class MediaService {
     public void removeStudentPhoto(Long studentId) {
         Student student = studentRepository.findById(studentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Student", studentId));
-        deleteUploadedPhoto(student);
+        deletePhoto(student.getPhotoUrl(), ImageSlot.STUDENT_PHOTO);
         student.setPhotoUrl(null);
         auditService.log("DELETE", "Student", studentId, "Photo removed for " + student.getAdmissionNo());
+    }
+
+    /** The signed-in user's own photo; the previous one is deleted. */
+    @Transactional
+    public MediaFile uploadOwnPhoto(byte[] bytes, String originalName) {
+        User user = currentUserService.requireCurrentUser();
+        MediaFile media = store(ImageSlot.USER_PHOTO, bytes, originalName, user.getFullName());
+        deletePhoto(user.getPhotoUrl(), ImageSlot.USER_PHOTO);
+        user.setPhotoUrl(media.getUrl());
+        auditService.log("UPLOAD", "User", user.getId(), "Profile photo changed");
+        return media;
+    }
+
+    @Transactional
+    public void removeOwnPhoto() {
+        User user = currentUserService.requireCurrentUser();
+        deletePhoto(user.getPhotoUrl(), ImageSlot.USER_PHOTO);
+        user.setPhotoUrl(null);
+        auditService.log("DELETE", "User", user.getId(), "Profile photo removed");
+    }
+
+    /** For an account that is being deleted. */
+    @Transactional
+    public void removePhotoOf(User user) {
+        deletePhoto(user.getPhotoUrl(), ImageSlot.USER_PHOTO);
+    }
+
+    /**
+     * Who may open a photo of a person: staff (an employee without a special role only their own), students their own and
+     * parents those of their children. The image itself is always looked up in the user's own school.
+     */
+    @Transactional(readOnly = true)
+    public boolean canViewPhoto(SecurityUser viewer, String publicKey, ImageSlot slot) {
+        if (viewer == null) {
+            return false;
+        }
+        String prefix = "/media/" + publicKey + "/";
+        if (slot == ImageSlot.USER_PHOTO && userRepository.findById(viewer.getId())
+                .filter(u -> u.getPhotoUrl() != null && u.getPhotoUrl().startsWith(prefix)).isPresent()) {
+            return true;
+        }
+        if (viewer.isPortalUser()) {
+            return slot == ImageSlot.STUDENT_PHOTO && portalAccess.accessibleStudents(viewer).stream()
+                    .anyMatch(s -> s.getPhotoUrl() != null && s.getPhotoUrl().startsWith(prefix));
+        }
+        return viewer.getAuthorities().stream().anyMatch(a -> !a.getAuthority().equals("ROLE_EMPLOYEE"));
     }
 
     /** Image and bytes for serving. */
@@ -181,8 +238,8 @@ public class MediaService {
                     + slot.getDescription() + " is " + rule[0] / 1024 + " KB.");
         }
         ImageInspector.ImageInfo info = ImageInspector.inspect(bytes);
-        if (info == null) {
-            throw new BusinessException("Unsupported file. Upload a PNG, JPEG, WebP or GIF image.");
+        if (info == null || !ACCEPTED.contains(info.contentType())) {
+            throw new BusinessException("Unsupported file. Upload a JPG, PNG or WebP image.");
         }
         if (info.width() != null && info.height() != null) {
             if (info.width() > MAX_DIMENSION || info.height() > MAX_DIMENSION) {
@@ -211,12 +268,11 @@ public class MediaService {
         return media;
     }
 
-    private void deleteUploadedPhoto(Student student) {
-        String url = student.getPhotoUrl();
+    private void deletePhoto(String url, ImageSlot slot) {
         if (url != null && url.startsWith("/media/")) {
             String key = url.substring("/media/".length()).split("/")[0];
             mediaRepository.findByPublicKey(key)
-                    .filter(m -> m.getSlot() == ImageSlot.STUDENT_PHOTO)
+                    .filter(m -> m.getSlot() == slot)
                     .ifPresent(this::remove);
         }
     }

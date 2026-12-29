@@ -66,7 +66,7 @@ class TeacherAttendanceControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void saveSheetInsertsThenUpdates() throws Exception {
         LocalDate today = LocalDate.now();
         int teachers = teacherRepository.findAllActive().size();
@@ -82,7 +82,7 @@ class TeacherAttendanceControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void futureDateRejected() throws Exception {
         LocalDate tomorrow = LocalDate.now().plusDays(1);
         mvc.perform(sheet(tomorrow, AttendanceStatus.PRESENT))
@@ -93,7 +93,7 @@ class TeacherAttendanceControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void missingStatusFailsValidation() throws Exception {
         Teacher t = teacherRepository.findAllActive().get(0);
         mvc.perform(post("/attendance/teachers").with(csrf()).param("date", LocalDate.now().toString())

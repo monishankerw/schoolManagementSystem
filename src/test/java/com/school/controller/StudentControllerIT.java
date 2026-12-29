@@ -51,7 +51,7 @@ class StudentControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void adminAdmitsStudentWithAdmissionRecord() throws Exception {
         long before = studentRepository.count();
         mvc.perform(post("/students").with(csrf())
@@ -68,7 +68,7 @@ class StudentControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void invalidFormRedisplaysWithErrors() throws Exception {
         mvc.perform(post("/students").with(csrf()).param("firstName", "").param("parentPhone", "123"))
                 .andExpect(status().isOk())
@@ -92,11 +92,56 @@ class StudentControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void createPortalAccountsOnce() throws Exception {
         Student s = studentRepository.findAll().stream().filter(x -> x.getAdmissionNo().equals("ADM202600016")).findFirst().orElseThrow();
         mvc.perform(post("/students/" + s.getId() + "/accounts").with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash().attributeExists("createdAccounts"));
+    }
+
+    @Autowired com.school.repository.UserRepository users;
+    @Autowired com.school.repository.EmailNotificationRepository emails;
+    @Autowired com.school.service.UserService userService;
+
+    private java.util.List<String> activationMails() {
+        return emails.findAll().stream().filter(m -> m.getTemplateKey() == com.school.entity.enums.EmailTemplateType.ACCOUNT_ACTIVATION)
+                .map(com.school.entity.EmailNotification::getRecipientEmail).toList();
+    }
+
+    private Student family(String studentEmail, String parentEmail) {
+        Student s = studentRepository.findAll().stream().filter(x -> x.getUser() == null && x.getParent() != null
+                && x.getParent().getUser() == null).findFirst().orElseThrow();
+        s.setEmail(studentEmail);
+        s.getParent().setEmail(parentEmail);
+        return s;
+    }
+
+    @Test
+    @WithMockUser(roles = "OWNER")
+    void portalLoginsAreMailedAlsoToAnAddressAnotherAccountOwns() throws Exception {
+        String taken = "shared@example.test";
+        users.findByUsernameIgnoreCase("admin").orElseThrow().setEmail(taken);
+        users.flush();
+        Student s = family(taken, null);
+        mvc.perform(post("/students/" + s.getId() + "/accounts").with(csrf())).andExpect(status().is3xxRedirection())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash().attributeExists("mailNotes"));
+        org.assertj.core.api.Assertions.assertThat(activationMails()).containsExactly(taken);   // the parent has no address
+        org.assertj.core.api.Assertions.assertThat(s.getUser().getEmail()).isNull();
+        userService.resendActivation(s.getUser().getId());
+        org.assertj.core.api.Assertions.assertThat(activationMails()).containsExactly(taken, taken);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> userService.resendActivation(s.getParent().getUser().getId()))
+                .hasMessageContaining("no email address");
+        String password = s.getUser().getPassword();
+        org.assertj.core.api.Assertions.assertThat(emails.findAll()).noneMatch(m -> m.getTextBody().contains(password));
+    }
+
+    @Test
+    @WithMockUser(roles = "OWNER")
+    void aStudentWithoutAddressIsReachedThroughTheParent() throws Exception {
+        Student s = family(null, "family@example.test");
+        mvc.perform(post("/students/" + s.getId() + "/accounts").with(csrf())).andExpect(status().is3xxRedirection());
+        org.assertj.core.api.Assertions.assertThat(activationMails()).containsExactly("family@example.test", "family@example.test");
+        org.assertj.core.api.Assertions.assertThat(s.getParent().getUser().getEmail()).isEqualTo("family@example.test");
     }
 }

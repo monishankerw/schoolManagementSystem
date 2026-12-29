@@ -7,14 +7,14 @@
     <div class="card-body">
         <div class="ss-toolbar">
             <form method="get" action="<c:url value='/attendance/students'/>">
-                <select id="sheetClass" class="form-select" aria-label="Class">
-                    <option value="">All classes</option>
+                <select id="sheetClass" class="form-select" aria-label="${terms.unit}">
+                    <option value="">All ${terms.units.toLowerCase()}</option>
                     <c:forEach var="c" items="${classes}">
                         <option value="${c.id}" ${not empty section and c.id == section.schoolClass.id ? 'selected' : ''}><c:out value="${c.name}"/></option>
                     </c:forEach>
                 </select>
-                <select name="sectionId" class="form-select" data-filter-source="sheetClass" aria-label="Section" required>
-                    <option value="">Select section</option>
+                <select name="sectionId" class="form-select" data-filter-source="sheetClass" aria-label="${terms.section}" required>
+                    <option value="">Select ${terms.section.toLowerCase()}</option>
                     <c:forEach var="s" items="${sections}">
                         <option value="${s.id}" data-parent="${s.schoolClass.id}" ${s.id == sectionId ? 'selected' : ''}><c:out value="${s.displayName}"/></option>
                     </c:forEach>
@@ -31,7 +31,7 @@
 <c:choose>
     <c:when test="${empty attendanceSheetForm}">
         <div class="card"><div class="card-body">
-            <div class="ss-empty"><i class="bi bi-calendar-check"></i>Choose a class, section and date to mark attendance.</div>
+            <div class="ss-empty"><i class="bi bi-calendar-check"></i>Choose a ${terms.unit.toLowerCase()}, ${terms.section.toLowerCase()} and date to mark attendance.</div>
         </div></div>
     </c:when>
     <c:otherwise>
@@ -94,7 +94,7 @@
                             </tbody>
                         </table>
                         <c:if test="${empty attendanceSheetForm.rows}">
-                            <div class="ss-empty"><i class="bi bi-people"></i>No active students in this section.</div>
+                            <div class="ss-empty"><i class="bi bi-people"></i>No active students in this ${terms.section.toLowerCase()}.</div>
                         </c:if>
                     </div>
                 </div>

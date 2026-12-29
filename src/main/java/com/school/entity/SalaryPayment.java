@@ -15,7 +15,7 @@ import java.util.Set;
 @Entity
 @Table(name = "salary_payments", uniqueConstraints =
         @UniqueConstraint(name = "uk_salary_employee_month", columnNames = {"employee_id", "salary_month"}))
-public class SalaryPayment extends BaseEntity {
+public class SalaryPayment extends SchoolEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "employee_id", nullable = false)
@@ -48,7 +48,7 @@ public class SalaryPayment extends BaseEntity {
     @Column(nullable = false, length = 20)
     private PaymentMode paymentMode;
 
-    @Column(nullable = false, unique = true, length = 64)
+    @Column(nullable = false, length = 64)
     private String paymentReference;
 
     @Enumerated(EnumType.STRING)

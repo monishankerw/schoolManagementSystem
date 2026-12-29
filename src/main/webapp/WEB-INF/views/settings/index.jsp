@@ -8,14 +8,20 @@
 <div class="row g-3">
     <div class="col-lg-7">
         <div class="card">
-            <div class="card-header"><i class="bi bi-building me-2"></i>School profile</div>
+            <div class="card-header"><i class="bi bi-building me-2"></i>${terms.label} profile</div>
             <div class="card-body">
                 <form:form modelAttribute="schoolForm" action="${pageContext.request.contextPath}/settings/school" method="post">
                     <div class="row g-3">
-                        <ui:field path="name" label="School name" required="true" col="col-md-8" maxlength="150"/>
-                        <ui:field path="board" label="Board" col="col-md-4" placeholder="CBSE / ICSE / State" maxlength="40"/>
+            <div class="col-md-4">
+                <form:label path="type" cssClass="form-label required">Type</form:label>
+                <form:select path="type" cssClass="form-select" items="${types}" itemLabel="label"/>
+                <div class="form-text">Changes the words and colours, not your data</div>
+                <form:errors path="type" cssClass="invalid-feedback d-block" element="div"/>
+            </div>
+                        <ui:field path="name" label="Name" required="true" col="col-md-8" maxlength="150"/>
+                        <ui:field path="board" label="${terms.board}" col="col-md-4" maxlength="40"/>
                         <ui:field path="affiliationNo" label="Affiliation no." col="col-md-4" maxlength="50"/>
-                        <ui:field path="principalName" label="Principal" col="col-md-8" maxlength="120"/>
+                        <ui:field path="principalName" label="${terms.head}" col="col-md-8" maxlength="120"/>
                         <ui:field path="address" label="Address" col="col-12" maxlength="255"/>
                         <ui:field path="city" label="City" col="col-md-4" maxlength="80"/>
                         <ui:field path="state" label="State" col="col-md-4" maxlength="80"/>

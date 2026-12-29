@@ -29,12 +29,12 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
-/** Notice board. Everyone reads notices meant for their audience; ADMIN and PRINCIPAL manage them. */
+/** Notice board. Everyone reads notices meant for their audience; OWNER and PRINCIPAL manage them. */
 @Controller
 @RequestMapping("/notices")
 public class NoticeController {
 
-    private static final String WRITE = "hasAnyRole('ADMIN','PRINCIPAL')";
+    private static final String WRITE = "hasAnyRole('OWNER','PRINCIPAL')";
     private static final Set<String> SORTABLE = Set.of("title", "publishDate", "expiryDate", "audience");
     private static final Sort DEFAULT_SORT = Sort.by(Sort.Direction.DESC, "pinned")
             .and(Sort.by(Sort.Direction.DESC, "publishDate")).and(Sort.by(Sort.Direction.DESC, "id"));
@@ -151,9 +151,9 @@ public class NoticeController {
 
     private static boolean canManage(SecurityUser user, Authentication authentication) {
         if (user != null) {
-            return user.hasRole("ADMIN") || user.hasRole("PRINCIPAL");
+            return user.hasRole("OWNER") || user.hasRole("PRINCIPAL");
         }
         return authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_PRINCIPAL".equals(a.getAuthority()));
+                .anyMatch(a -> "ROLE_OWNER".equals(a.getAuthority()) || "ROLE_PRINCIPAL".equals(a.getAuthority()));
     }
 }

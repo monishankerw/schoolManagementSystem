@@ -47,6 +47,7 @@ class RegistrationServiceTest {
     @BeforeEach
     void setUp() {
         properties = new AppProperties();
+        properties.getRegistration().setEnabled(true);
         service = new RegistrationService(studentRepository, parentRepository, userService, notificationService,
                 auditService, properties);
         parent = new Parent();

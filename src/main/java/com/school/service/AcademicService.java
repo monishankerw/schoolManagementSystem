@@ -27,15 +27,17 @@ public class AcademicService {
     private final SubjectRepository subjectRepository;
     private final TeacherRepository teacherRepository;
     private final AuditService auditService;
+    private final com.school.repository.StudentRepository studentRepository;
 
     public AcademicService(SchoolClassRepository classRepository, SectionRepository sectionRepository,
                            SubjectRepository subjectRepository, TeacherRepository teacherRepository,
-                           AuditService auditService) {
+                           AuditService auditService, com.school.repository.StudentRepository studentRepository) {
         this.classRepository = classRepository;
         this.sectionRepository = sectionRepository;
         this.subjectRepository = subjectRepository;
         this.teacherRepository = teacherRepository;
         this.auditService = auditService;
+        this.studentRepository = studentRepository;
     }
 
     /** Active teachers, for class-teacher selection. */
@@ -114,7 +116,7 @@ public class AcademicService {
         s.setName(name);
         s.setSchoolClass(getClass(form.getClassId()));
         s.setClassTeacher(form.getClassTeacherId() == null ? null
-                : teacherRepository.findById(form.getClassTeacherId())
+                : teacherRepository.findWithEmployeeById(form.getClassTeacherId())
                     .orElseThrow(() -> new ResourceNotFoundException("Teacher", form.getClassTeacherId())));
         s.setCapacity(form.getCapacity());
         s.setRoomNo(form.getRoomNo());
@@ -126,6 +128,9 @@ public class AcademicService {
     @Transactional
     public void deleteSection(Long id) {
         Section s = getSection(id);
+        if (studentRepository.existsBySectionId(id)) {
+            throw new BusinessException("Section " + s.getDisplayName() + " has students. Move them to another section first.");
+        }
         sectionRepository.delete(s);
         sectionRepository.flush();
         auditService.log("DELETE", "Section", id, s.getDisplayName());
@@ -145,7 +150,7 @@ public class AcademicService {
 
     @Transactional(readOnly = true)
     public Subject getSubject(Long id) {
-        return subjectRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Subject", id));
+        return subjectRepository.findWithClassById(id).orElseThrow(() -> new ResourceNotFoundException("Subject", id));
     }
 
     @Transactional

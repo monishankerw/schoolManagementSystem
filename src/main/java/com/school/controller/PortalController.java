@@ -1,5 +1,6 @@
 package com.school.controller;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.school.dto.AttendanceSummary;
 import com.school.dto.FeeDueView;
 import com.school.entity.AcademicYear;
@@ -56,12 +57,17 @@ public class PortalController {
     private final TransportService transportService;
     private final NoticeService noticeService;
     private final AcademicYearService academicYearService;
+    private final com.school.service.HomeworkService homeworkService;
+    private final com.school.service.DocumentService documentService;
 
     public PortalController(PortalAccessService access, StudentAttendanceService attendanceService,
                             ExamService examService, ReportCardPdfService reportCardPdfService, FeeService feeService,
                             FeeReceiptPdfService receiptPdfService, TimetableService timetableService,
                             LibraryService libraryService, TransportService transportService,
-                            NoticeService noticeService, AcademicYearService academicYearService) {
+                            NoticeService noticeService, AcademicYearService academicYearService,
+                            com.school.service.HomeworkService homeworkService, com.school.service.DocumentService documentService) {
+        this.homeworkService = homeworkService;
+        this.documentService = documentService;
         this.access = access;
         this.attendanceService = attendanceService;
         this.examService = examService;
@@ -75,6 +81,7 @@ public class PortalController {
         this.academicYearService = academicYearService;
     }
 
+    @Transactional(readOnly = true)
     @GetMapping
     public String overview(@AuthenticationPrincipal SecurityUser user, Model model) {
         List<Student> children = access.accessibleStudents(user);
@@ -154,6 +161,16 @@ public class PortalController {
         return "portal/timetable";
     }
 
+    @Transactional(readOnly = true)
+    @GetMapping("/homework")
+    public String homework(@AuthenticationPrincipal SecurityUser user, @RequestParam(required = false) Long studentId, Model model) {
+        List<com.school.entity.Homework> list = homeworkService.ofStudent(select(user, studentId, model));
+        model.addAttribute("homework", list);
+        model.addAttribute("files", documentService.attachments(list));
+        model.addAttribute("today", LocalDate.now());
+        return "portal/homework";
+    }
+
     @GetMapping("/library")
     public String library(@AuthenticationPrincipal SecurityUser user, @RequestParam(required = false) Long studentId,
                           Model model) {
@@ -165,9 +182,10 @@ public class PortalController {
 
     /** Resolves (and authorises) the student and adds the child switcher data to the model. */
     private Student select(SecurityUser user, Long studentId, Model model) {
-        Student student = access.requireAccessibleStudent(user, studentId);
+        List<Student> children = access.accessibleStudents(user);
+        Student student = access.requireOneOf(children, studentId);
         model.addAttribute("student", student);
-        model.addAttribute("children", access.accessibleStudents(user));
+        model.addAttribute("children", children);
         return student;
     }
 

@@ -138,18 +138,18 @@ class ExamControllerIT {
                 .andExpect(status().isOk())
                 .andExpect(model().attributeExists("results", "gradeChartJson"));
 
-        mvc.perform(get("/exams/" + exam.getId() + "/report-card/" + students.get(0).getId()).with(user("a").roles("ADMIN")))
+        mvc.perform(get("/exams/" + exam.getId() + "/report-card/" + students.get(0).getId()).with(user("a").roles("OWNER")))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
                 .andExpect(result -> assertThat(new String(result.getResponse().getContentAsByteArray(), 0, 4)).isEqualTo("%PDF"));
 
-        mvc.perform(get("/exams/" + exam.getId() + "/results/export").with(user("a").roles("ADMIN")))
+        mvc.perform(get("/exams/" + exam.getId() + "/results/export").with(user("a").roles("OWNER")))
                 .andExpect(status().isOk());
 
-        // only ADMIN may unpublish
+        // only OWNER may unpublish
         mvc.perform(post("/exams/" + exam.getId() + "/unpublish").with(csrf()).with(user("p").roles("PRINCIPAL")))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/exams/" + exam.getId() + "/unpublish").with(csrf()).with(user("a").roles("ADMIN")))
+        mvc.perform(post("/exams/" + exam.getId() + "/unpublish").with(csrf()).with(user("a").roles("OWNER")))
                 .andExpect(status().is3xxRedirection());
         assertThat(examRepository.findById(exam.getId()).orElseThrow().isPublished()).isFalse();
         assertThat(resultRepository.findByExamWithDetails(exam.getId())).isEmpty();
@@ -171,7 +171,7 @@ class ExamControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void createUpdateDeleteExam() throws Exception {
         Long classId = exam.getSchoolClass().getId();
         Long yearId = exam.getAcademicYear().getId();

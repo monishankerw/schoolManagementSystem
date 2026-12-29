@@ -15,7 +15,7 @@ import java.util.Set;
 @Entity
 @Table(name = "results", uniqueConstraints =
         @UniqueConstraint(name = "uk_result", columnNames = {"exam_id", "student_id"}))
-public class Result extends BaseEntity {
+public class Result extends SchoolEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "exam_id", nullable = false)

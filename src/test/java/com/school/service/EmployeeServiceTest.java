@@ -192,7 +192,7 @@ class EmployeeServiceTest {
     void nonTeachingLoginRequiresAllowedRole() {
         when(employeeRepository.findWithUserById(7L)).thenReturn(Optional.of(employee(7L, EmployeeType.NON_TEACHING)));
 
-        assertThatThrownBy(() -> service.createLoginAccount(7L, RoleName.ADMIN)).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> service.createLoginAccount(7L, RoleName.OWNER)).isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> service.createLoginAccount(7L, null)).isInstanceOf(BusinessException.class);
     }
 

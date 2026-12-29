@@ -45,6 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class MediaApiIT {
 
     @Autowired MockMvc mvc;
+    @Autowired com.school.security.CustomUserDetailsService accounts;
     @Autowired StudentRepository studentRepository;
     @Autowired MediaFileRepository mediaRepository;
     private final ObjectMapper json = new ObjectMapper();
@@ -57,7 +58,7 @@ class MediaApiIT {
 
     private JsonNode upload(String slot, byte[] bytes, String name) throws Exception {
         String body = mvc.perform(multipart("/api/media").file(new MockMultipartFile("file", name, "image/png", bytes))
-                        .param("slot", slot).with(user("admin").roles("ADMIN")))
+                        .param("slot", slot).with(user("admin").roles("OWNER")))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return json.readTree(body);
     }
@@ -97,17 +98,31 @@ class MediaApiIT {
     }
 
     @Test
+    void builtIn3dPicturesAreAcceptedByTheImageApi() throws Exception {
+        for (String[] picture : new String[][]{{"LOGIN_BACKGROUND", "school-3d-login.webp", "loginBackgrounds"},
+                {"DASHBOARD_BACKGROUND", "school-3d-banner.webp", "dashboardBackgrounds"}}) {
+            mvc.perform(get("/images/" + picture[1]).with(anonymous())).andExpect(status().isOk());
+            byte[] bytes = new org.springframework.core.io.ClassPathResource("static/images/" + picture[1]).getContentAsByteArray();
+            JsonNode saved = upload(picture[0], bytes, picture[1]);
+            assertThat(saved.get("originalName").asText()).isEqualTo(picture[1]);   // branding.js finds it again by this name
+            assertThat(saved.get("active").asBoolean()).isTrue();
+            assertThat(branding().get(picture[2]).get(0).asText()).isEqualTo(saved.get("url").asText());
+        }
+        mvc.perform(get("/settings/branding").with(user("admin").roles("OWNER"))).andExpect(status().isOk());
+    }
+
+    @Test
     void singleSlotKeepsOnlyLatestActiveAndCanRevert() throws Exception {
         JsonNode oldLogo = upload("LOGO", png(200, 200), "old.png");
         JsonNode newLogo = upload("LOGO", png(200, 200), "new.png");
         assertThat(branding().get("logoUrl").asText()).isEqualTo(newLogo.get("url").asText());
 
-        mvc.perform(patch("/api/media/" + oldLogo.get("id").asLong()).with(user("admin").roles("ADMIN"))
+        mvc.perform(patch("/api/media/" + oldLogo.get("id").asLong()).with(user("admin").roles("OWNER"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"active\":true}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.active").value(true));
         assertThat(branding().get("logoUrl").asText()).isEqualTo(oldLogo.get("url").asText());
 
-        mvc.perform(delete("/api/media/" + oldLogo.get("id").asLong()).with(user("admin").roles("ADMIN")))
+        mvc.perform(delete("/api/media/" + oldLogo.get("id").asLong()).with(user("admin").roles("OWNER")))
                 .andExpect(status().isNoContent());
         mvc.perform(get(oldLogo.get("url").asText())).andExpect(status().isNotFound());
         assertThat(branding().get("logoUrl").asText()).isEqualTo("/images/logo.svg");   // newLogo was deactivated earlier
@@ -117,15 +132,15 @@ class MediaApiIT {
     void invalidUploadsAreRejected() throws Exception {
         byte[] svg = "<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>".getBytes();
         mvc.perform(multipart("/api/media").file(new MockMultipartFile("file", "logo.png", "image/png", svg))
-                        .param("slot", "LOGO").with(user("admin").roles("ADMIN")))
+                        .param("slot", "LOGO").with(user("admin").roles("OWNER")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Unsupported file")));
         mvc.perform(multipart("/api/media").file(new MockMultipartFile("file", "tiny.png", "image/png", png(300, 200)))
-                        .param("slot", "DASHBOARD_BACKGROUND").with(user("admin").roles("ADMIN")))
+                        .param("slot", "DASHBOARD_BACKGROUND").with(user("admin").roles("OWNER")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("too small")));
         mvc.perform(multipart("/api/media").file(new MockMultipartFile("file", "x.png", "image/png", png(400, 400)))
-                        .param("slot", "STUDENT_PHOTO").with(user("admin").roles("ADMIN")))
+                        .param("slot", "STUDENT_PHOTO").with(user("admin").roles("OWNER")))
                 .andExpect(status().isBadRequest());
     }
 
@@ -141,13 +156,13 @@ class MediaApiIT {
 
     @Test
     void rotationIntervalIsValidated() throws Exception {
-        mvc.perform(put("/api/branding/rotation").with(user("admin").roles("ADMIN"))
+        mvc.perform(put("/api/branding/rotation").with(user("admin").roles("OWNER"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"seconds\":15}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.rotationSeconds").value(15));
-        mvc.perform(put("/api/branding/rotation").with(user("admin").roles("ADMIN"))
+        mvc.perform(put("/api/branding/rotation").with(user("admin").roles("OWNER"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"seconds\":1}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(put("/api/branding/rotation").with(user("admin").roles("ADMIN"))
+        mvc.perform(put("/api/branding/rotation").with(user("admin").roles("OWNER"))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"seconds\":0}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.rotationSeconds").value(0));
     }
@@ -163,14 +178,14 @@ class MediaApiIT {
         assertThat(studentRepository.findById(s.getId()).orElseThrow().getPhotoUrl()).isEqualTo(firstUrl);
 
         mvc.perform(get(firstUrl).with(anonymous())).andExpect(status().isNotFound());
-        mvc.perform(get(firstUrl).with(user("teacher").roles("TEACHER"))).andExpect(status().isOk())
+        mvc.perform(get(firstUrl).with(user(accounts.loadUserByUsername("teacher")))).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("private")));
 
         mvc.perform(multipart("/api/students/" + s.getId() + "/photo")
                         .file(new MockMultipartFile("file", "p2.png", "image/png", png(300, 400)))
-                        .with(user("admin").roles("ADMIN")))
+                        .with(user("admin").roles("OWNER")))
                 .andExpect(status().isCreated());
-        mvc.perform(get(firstUrl).with(user("teacher").roles("TEACHER"))).andExpect(status().isNotFound());
+        mvc.perform(get(firstUrl).with(user(accounts.loadUserByUsername("teacher")))).andExpect(status().isNotFound());
 
         mvc.perform(multipart("/api/students/" + s.getId() + "/photo")
                         .file(new MockMultipartFile("file", "p3.png", "image/png", png(300, 400)))
@@ -185,7 +200,7 @@ class MediaApiIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void adminBrandingPageUploadsThroughTheWeb() throws Exception {
         mvc.perform(get("/settings/branding")).andExpect(status().isOk()).andExpect(view().name("settings/branding"));
         mvc.perform(multipart("/settings/branding/upload")

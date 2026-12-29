@@ -9,7 +9,7 @@
     <div class="card-body">
         <div class="ss-toolbar">
             <div class="text-secondary small"><strong>${fn:length(routes)}</strong> route(s)</div>
-            <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+            <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                 <a class="btn btn-primary" href="<c:url value='/transport/routes/new'/>"><i class="bi bi-plus-lg me-1"></i>New route</a>
             </sec:authorize>
         </div>
@@ -57,7 +57,7 @@
                             </a>
                         </td>
                         <td class="text-end text-nowrap">
-                            <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+                            <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                                 <a class="btn btn-sm btn-light" href="<c:url value='/transport/students/assign?routeId=${r.id}'/>" title="Assign student"><i class="bi bi-person-plus"></i></a>
                                 <a class="btn btn-sm btn-light" href="<c:url value='/transport/routes/${r.id}/edit'/>" title="Edit"><i class="bi bi-pencil"></i></a>
                                 <form method="post" action="<c:url value='/transport/routes/${r.id}/delete'/>" class="d-inline"

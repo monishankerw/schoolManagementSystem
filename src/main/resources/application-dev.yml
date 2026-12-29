@@ -1,0 +1,22 @@
+# Development on your own computer: SPRING_PROFILES_ACTIVE=dev
+# A local MySQL without TLS, sample data, emails only written to the log.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/school_management?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+app:
+  mail:
+    default-provider: ${MAIL_PROVIDER:LOG}
+  bootstrap:
+    demo-users: ${APP_DEMO_USERS:true}
+logging:
+  level:
+    com.school: DEBUG

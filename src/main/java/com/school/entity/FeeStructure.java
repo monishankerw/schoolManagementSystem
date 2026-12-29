@@ -15,7 +15,7 @@ import java.util.Set;
 @Entity
 @Table(name = "fee_structure", uniqueConstraints =
         @UniqueConstraint(name = "uk_fee_structure", columnNames = {"class_id", "academic_year_id", "fee_type"}))
-public class FeeStructure extends BaseEntity {
+public class FeeStructure extends SchoolEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "class_id", nullable = false)

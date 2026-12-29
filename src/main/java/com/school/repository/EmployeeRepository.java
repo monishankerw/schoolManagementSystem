@@ -27,6 +27,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     Optional<Employee> findByUserId(Long userId);
 
+    List<Employee> findByPhoneIn(java.util.Collection<String> phones);
+
     boolean existsByEmployeeCodeIgnoreCase(String code);
 
     boolean existsByEmployeeCodeIgnoreCaseAndIdNot(String code, Long id);
@@ -42,4 +44,10 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     @Query("select e from Employee e left join fetch e.user where e.id = :id")
     Optional<Employee> findWithUserById(@Param("id") Long id);
+
+    /** Active employees without a login. */
+    @Query("select e from Employee e where e.user is null and e.status = com.school.entity.enums.EmployeeStatus.ACTIVE "
+            + "and (:q is null or lower(concat(e.firstName, ' ', coalesce(e.lastName, ''))) like lower(concat('%', :q, '%')) "
+            + "or lower(e.employeeCode) like lower(concat('%', :q, '%'))) order by e.firstName, e.lastName, e.id")
+    Page<Employee> findWithoutLogin(@Param("q") String q, Pageable pageable);
 }

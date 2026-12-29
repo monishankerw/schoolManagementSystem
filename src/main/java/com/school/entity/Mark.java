@@ -13,7 +13,7 @@ import java.util.Set;
 @Entity
 @Table(name = "marks", uniqueConstraints =
         @UniqueConstraint(name = "uk_mark", columnNames = {"exam_id", "student_id", "subject_id"}))
-public class Mark extends BaseEntity {
+public class Mark extends SchoolEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "exam_id", nullable = false)

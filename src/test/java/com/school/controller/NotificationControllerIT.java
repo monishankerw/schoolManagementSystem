@@ -39,9 +39,9 @@ class NotificationControllerIT {
         return userRepository.findByUsernameIgnoreCase(username).orElseThrow();
     }
 
-    private Notification create(User owner, String link) {
+    private Notification create(User administrator, String link) {
         Notification n = new Notification();
-        n.setUser(owner);
+        n.setUser(administrator);
         n.setTitle("Test");
         n.setMessage("Message");
         n.setLink(link);

@@ -53,7 +53,7 @@
             </div>
 
             <div data-show-when="employeeType=TEACHING">
-                <div class="ss-form-section">Teacher details</div>
+                <div class="ss-form-section">${terms.teacher} details</div>
                 <div class="row g-3">
                     <ui:field path="qualification" label="Qualification" col="col-md-4" placeholder="M.Sc., B.Ed." maxlength="120"/>
                     <ui:field path="specialization" label="Specialization" col="col-md-4" placeholder="Mathematics" maxlength="120"/>

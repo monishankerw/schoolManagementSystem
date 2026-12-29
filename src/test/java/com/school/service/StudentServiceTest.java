@@ -36,6 +36,9 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class StudentServiceTest {
 
+    @Mock
+    com.school.email.EmailEvents emailEvents;
+
     @Mock StudentRepository studentRepository;
     @Mock ParentRepository parentRepository;
     @Mock SectionRepository sectionRepository;
@@ -52,7 +55,7 @@ class StudentServiceTest {
     @BeforeEach
     void setUp() {
         service = new StudentService(studentRepository, parentRepository, sectionRepository, admissionRepository,
-                feePaymentRepository, academicYearService, userService, new StudentMapper(), auditService, attendanceRepository);
+                feePaymentRepository, academicYearService, userService, new StudentMapper(), auditService, attendanceRepository, emailEvents);
         SchoolClass cls = new SchoolClass();
         cls.setId(9L);
         cls.setName("Class 8");

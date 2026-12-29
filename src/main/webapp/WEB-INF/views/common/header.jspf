@@ -3,13 +3,14 @@
     <c:set var="pageTitle" value="Students"/>   <c:set var="activeMenu" value="students"/>
 --%>
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="light">
+<html lang="en" data-bs-theme="light" data-place="${terms}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="_csrf" content="${_csrf.token}">
     <meta name="_csrf_header" content="${_csrf.headerName}">
-    <title><c:out value="${pageTitle}"/> | <c:out value="${not empty school ? school.name : 'SmartSchool ERP'}"/></title>
+    <meta name="ctx" content="${pageContext.request.contextPath}">
+    <title><c:out value="${pageTitle}"/> | <c:out value="${not empty school ? school.name : productName}"/></title>
     <link rel="icon" href="<c:url value='${branding.faviconUrl}'/>">
     <script src="<c:url value='/js/theme.js'/>"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
@@ -17,78 +18,101 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
           integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
     <link rel="stylesheet" href="<c:url value='/css/app.css'/>">
+    <style id="ssTheme">${branding.themeCss}</style>
 </head>
 <body>
 <div class="ss-backdrop"></div>
 <aside class="ss-sidebar" aria-label="Main navigation">
-    <a class="ss-brand" href="<c:url value='${currentUser.portalUser ? "/portal" : "/dashboard"}'/>">
+    <a class="ss-brand" href="<c:url value='/'/>">
         <img src="<c:url value='${branding.logoUrl}'/>" alt="School logo">
         <span class="ss-brand-text">
-            <span class="ss-brand-title d-block">SmartSchool ERP</span>
-            <span class="ss-brand-sub d-block"><c:out value="${school.name}"/></span>
+            <span class="ss-brand-title d-block"><c:out value="${empty school or school.platform ? productName : school.name}"/></span>
+            <span class="ss-brand-sub d-block"><c:out value="${empty school or school.platform ? 'Administration' : terms.label}"/></span>
         </span>
     </a>
     <nav class="ss-nav">
+        <sec:authorize access="hasRole('SUPER_ADMIN')">
+            <a class="nav-link ${activeMenu == 'schools' ? 'active' : ''}" href="<c:url value='/admin/schools'/>"><i class="bi bi-buildings"></i><span>Institutes</span></a>
+            <a class="nav-link ${activeMenu == 'activity' ? 'active' : ''}" href="<c:url value='/admin/activity'/>"><i class="bi bi-shield-check"></i><span>Activity</span></a>
+            <a class="nav-link ${activeMenu == 'permissions' ? 'active' : ''}" href="<c:url value='/admin/permissions'/>"><i class="bi bi-ui-checks-grid"></i><span>Roles &amp; permissions</span></a>
+        </sec:authorize>
         <sec:authorize access="hasAnyRole('STUDENT','PARENT')">
             <div class="ss-nav-section">My portal</div>
             <a class="nav-link ${activeMenu == 'portal' ? 'active' : ''}" href="<c:url value='/portal'/>"><i class="bi bi-house"></i><span>Overview</span></a>
-            <a class="nav-link ${activeMenu == 'portal-attendance' ? 'active' : ''}" href="<c:url value='/portal/attendance'/>"><i class="bi bi-calendar-check"></i><span>Attendance</span></a>
-            <a class="nav-link ${activeMenu == 'portal-results' ? 'active' : ''}" href="<c:url value='/portal/results'/>"><i class="bi bi-award"></i><span>Results</span></a>
-            <a class="nav-link ${activeMenu == 'portal-fees' ? 'active' : ''}" href="<c:url value='/portal/fees'/>"><i class="bi bi-wallet2"></i><span>Fees</span></a>
-            <a class="nav-link ${activeMenu == 'portal-timetable' ? 'active' : ''}" href="<c:url value='/portal/timetable'/>"><i class="bi bi-clock"></i><span>Timetable</span></a>
-            <a class="nav-link ${activeMenu == 'portal-library' ? 'active' : ''}" href="<c:url value='/portal/library'/>"><i class="bi bi-book"></i><span>Library</span></a>
+            <c:if test="${can.ATTENDANCE}"><a class="nav-link ${activeMenu == 'portal-attendance' ? 'active' : ''}" href="<c:url value='/portal/attendance'/>"><i class="bi bi-calendar-check"></i><span>Attendance</span></a></c:if>
+            <c:if test="${can.EXAMS}"><a class="nav-link ${activeMenu == 'portal-results' ? 'active' : ''}" href="<c:url value='/portal/results'/>"><i class="bi bi-award"></i><span>Results</span></a></c:if>
+            <c:if test="${can.FEES}"><a class="nav-link ${activeMenu == 'portal-fees' ? 'active' : ''}" href="<c:url value='/portal/fees'/>"><i class="bi bi-wallet2"></i><span>Fees</span></a></c:if>
+            <c:if test="${can.TIMETABLE}"><a class="nav-link ${activeMenu == 'portal-timetable' ? 'active' : ''}" href="<c:url value='/portal/timetable'/>"><i class="bi bi-clock"></i><span>Timetable</span></a></c:if>
+            <c:if test="${can.HOMEWORK}"><a class="nav-link ${activeMenu == 'portal-homework' ? 'active' : ''}" href="<c:url value='/portal/homework'/>"><i class="bi bi-journal-text"></i><span>Homework</span></a></c:if>
+            <c:if test="${can.LIBRARY}"><a class="nav-link ${activeMenu == 'portal-library' ? 'active' : ''}" href="<c:url value='/portal/library'/>"><i class="bi bi-book"></i><span>Library</span></a></c:if>
         </sec:authorize>
-        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT','LIBRARIAN')">
+        <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL','TEACHER','ACCOUNTANT','LIBRARIAN')">
             <a class="nav-link ${activeMenu == 'dashboard' ? 'active' : ''}" href="<c:url value='/dashboard'/>"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
         </sec:authorize>
-        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','TEACHER','ACCOUNTANT')">
+        <sec:authorize access="hasAnyRole('PRINCIPAL','TEACHER','ACCOUNTANT','LIBRARIAN','EMPLOYEE')">
+            <a class="nav-link ${activeMenu == 'my-record' ? 'active' : ''}" href="<c:url value='/my/record'/>"><i class="bi bi-person-badge"></i><span>My record</span></a>
+        </sec:authorize>
+        <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL','TEACHER','ACCOUNTANT')">
             <div class="ss-nav-section">People</div>
-            <a class="nav-link ${activeMenu == 'students' ? 'active' : ''}" href="<c:url value='/students'/>"><i class="bi bi-mortarboard"></i><span>Students</span></a>
-            <a class="nav-link ${activeMenu == 'teachers' ? 'active' : ''}" href="<c:url value='/teachers'/>"><i class="bi bi-person-video3"></i><span>Teachers</span></a>
+            <c:if test="${can.STUDENTS}"><a class="nav-link ${activeMenu == 'students' ? 'active' : ''}" href="<c:url value='/students'/>"><i class="bi bi-mortarboard"></i><span>Students</span></a></c:if>
+            <c:if test="${can.TEACHERS}"><a class="nav-link ${activeMenu == 'teachers' ? 'active' : ''}" href="<c:url value='/teachers'/>"><i class="bi bi-person-video3"></i><span>${terms.teachers}</span></a></c:if>
         </sec:authorize>
-        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','ACCOUNTANT')">
-            <a class="nav-link ${activeMenu == 'employees' ? 'active' : ''}" href="<c:url value='/employees'/>"><i class="bi bi-people"></i><span>Employees</span></a>
+        <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL','ACCOUNTANT')">
+            <c:if test="${can.EMPLOYEES}"><a class="nav-link ${activeMenu == 'employees' ? 'active' : ''}" href="<c:url value='/employees'/>"><i class="bi bi-people"></i><span>Employees</span></a></c:if>
         </sec:authorize>
-        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','TEACHER')">
+        <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL','TEACHER')">
             <div class="ss-nav-section">Academics</div>
-            <a class="nav-link ${activeMenu == 'classes' ? 'active' : ''}" href="<c:url value='/academics/classes'/>"><i class="bi bi-building"></i><span>Classes &amp; sections</span></a>
-            <a class="nav-link ${activeMenu == 'subjects' ? 'active' : ''}" href="<c:url value='/academics/subjects'/>"><i class="bi bi-journal-bookmark"></i><span>Subjects</span></a>
-            <a class="nav-link ${activeMenu == 'timetable' ? 'active' : ''}" href="<c:url value='/timetable'/>"><i class="bi bi-calendar3-week"></i><span>Timetable</span></a>
-            <a class="nav-link ${activeMenu == 'attendance' ? 'active' : ''}" href="<c:url value='/attendance/students'/>"><i class="bi bi-calendar-check"></i><span>Student attendance</span></a>
+            <c:if test="${can.ACADEMICS}"><a class="nav-link ${activeMenu == 'classes' ? 'active' : ''}" href="<c:url value='/academics/classes'/>"><i class="bi bi-building"></i><span>${terms.units} &amp; ${terms.sections.toLowerCase()}</span></a></c:if>
+            <c:if test="${can.ACADEMICS}"><a class="nav-link ${activeMenu == 'subjects' ? 'active' : ''}" href="<c:url value='/academics/subjects'/>"><i class="bi bi-journal-bookmark"></i><span>Subjects</span></a></c:if>
+            <c:if test="${can.TIMETABLE}"><a class="nav-link ${activeMenu == 'timetable' ? 'active' : ''}" href="<c:url value='/timetable'/>"><i class="bi bi-calendar3-week"></i><span>Timetable</span></a></c:if>
+            <c:if test="${can.ATTENDANCE}"><a class="nav-link ${activeMenu == 'attendance' ? 'active' : ''}" href="<c:url value='/attendance/students'/>"><i class="bi bi-calendar-check"></i><span>Student attendance</span></a></c:if>
         </sec:authorize>
-        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
-            <a class="nav-link ${activeMenu == 'teacher-attendance' ? 'active' : ''}" href="<c:url value='/attendance/teachers'/>"><i class="bi bi-person-check"></i><span>Staff attendance</span></a>
+        <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
+            <c:if test="${can.ATTENDANCE}"><a class="nav-link ${activeMenu == 'teacher-attendance' ? 'active' : ''}" href="<c:url value='/attendance/teachers'/>"><i class="bi bi-person-check"></i><span>Staff attendance</span></a></c:if>
         </sec:authorize>
-        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','TEACHER')">
-            <a class="nav-link ${activeMenu == 'exams' ? 'active' : ''}" href="<c:url value='/exams'/>"><i class="bi bi-clipboard-data"></i><span>Exams &amp; results</span></a>
+        <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL','TEACHER')">
+            <c:if test="${can.EXAMS}"><a class="nav-link ${activeMenu == 'exams' ? 'active' : ''}" href="<c:url value='/exams'/>"><i class="bi bi-clipboard-data"></i><span>Exams &amp; results</span></a></c:if>
+            <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL','TEACHER')">
+                <c:if test="${can.HOMEWORK}"><a class="nav-link ${activeMenu == 'homework' ? 'active' : ''}" href="<c:url value='/homework'/>"><i class="bi bi-journal-text"></i><span>Homework</span></a></c:if>
+                <c:if test="${can.LEAVE}"><a class="nav-link ${activeMenu == 'leave-requests' ? 'active' : ''}" href="<c:url value='/leave/requests'/>"><i class="bi bi-calendar2-check"></i><span>Leave requests</span></a></c:if>
+            </sec:authorize>
         </sec:authorize>
-        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','ACCOUNTANT')">
+        <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL','ACCOUNTANT')">
             <div class="ss-nav-section">Finance</div>
-            <a class="nav-link ${activeMenu == 'fees' ? 'active' : ''}" href="<c:url value='/fees'/>"><i class="bi bi-cash-coin"></i><span>Fee collection</span></a>
-            <a class="nav-link ${activeMenu == 'fee-structure' ? 'active' : ''}" href="<c:url value='/fees/structure'/>"><i class="bi bi-list-columns"></i><span>Fee structure</span></a>
-            <a class="nav-link ${activeMenu == 'pending-fees' ? 'active' : ''}" href="<c:url value='/fees/pending'/>"><i class="bi bi-hourglass-split"></i><span>Pending fees</span></a>
+            <c:if test="${can.FEES}"><a class="nav-link ${activeMenu == 'fees' ? 'active' : ''}" href="<c:url value='/fees'/>"><i class="bi bi-cash-coin"></i><span>Fee collection</span></a></c:if>
+            <c:if test="${can.FEES}"><a class="nav-link ${activeMenu == 'fee-structure' ? 'active' : ''}" href="<c:url value='/fees/structure'/>"><i class="bi bi-list-columns"></i><span>Fee structure</span></a></c:if>
+            <c:if test="${can.FEES}"><a class="nav-link ${activeMenu == 'pending-fees' ? 'active' : ''}" href="<c:url value='/fees/pending'/>"><i class="bi bi-hourglass-split"></i><span>Pending fees</span></a></c:if>
         </sec:authorize>
-        <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
-            <a class="nav-link ${activeMenu == 'salary' ? 'active' : ''}" href="<c:url value='/salary'/>"><i class="bi bi-bank"></i><span>Salary</span></a>
+        <sec:authorize access="hasAnyRole('OWNER','ACCOUNTANT')">
+            <c:if test="${can.SALARY}"><a class="nav-link ${activeMenu == 'salary' ? 'active' : ''}" href="<c:url value='/salary'/>"><i class="bi bi-bank"></i><span>Salary</span></a></c:if>
         </sec:authorize>
-        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','LIBRARIAN','ACCOUNTANT')">
+        <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL','LIBRARIAN','ACCOUNTANT')">
             <div class="ss-nav-section">Facilities</div>
         </sec:authorize>
-        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','LIBRARIAN')">
-            <a class="nav-link ${activeMenu == 'library' ? 'active' : ''}" href="<c:url value='/library/books'/>"><i class="bi bi-book"></i><span>Library</span></a>
+        <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL','LIBRARIAN')">
+            <c:if test="${can.LIBRARY}"><a class="nav-link ${activeMenu == 'library' ? 'active' : ''}" href="<c:url value='/library/books'/>"><i class="bi bi-book"></i><span>Library</span></a></c:if>
         </sec:authorize>
-        <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL','ACCOUNTANT')">
-            <a class="nav-link ${activeMenu == 'transport' ? 'active' : ''}" href="<c:url value='/transport/routes'/>"><i class="bi bi-bus-front"></i><span>Transport</span></a>
+        <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL','ACCOUNTANT')">
+            <c:if test="${can.TRANSPORT}"><a class="nav-link ${activeMenu == 'transport' ? 'active' : ''}" href="<c:url value='/transport/routes'/>"><i class="bi bi-bus-front"></i><span>Transport</span></a></c:if>
         </sec:authorize>
         <div class="ss-nav-section">Communication</div>
         <a class="nav-link ${activeMenu == 'notices' ? 'active' : ''}" href="<c:url value='/notices'/>"><i class="bi bi-megaphone"></i><span>Notice board</span></a>
+        <sec:authorize access="!hasRole('SUPER_ADMIN')">
+            <c:if test="${can.LEAVE}"><a class="nav-link ${activeMenu == 'leave' ? 'active' : ''}" href="<c:url value='/leave'/>"><i class="bi bi-calendar2-minus"></i><span>Leave</span></a></c:if>
+            <c:if test="${can.DOCUMENTS}"><a class="nav-link ${activeMenu == 'documents' ? 'active' : ''}" href="<c:url value='/documents'/>"><i class="bi bi-folder2"></i><span>Documents</span></a></c:if>
+        </sec:authorize>
         <a class="nav-link ${activeMenu == 'notifications' ? 'active' : ''}" href="<c:url value='/notifications'/>"><i class="bi bi-bell"></i><span>Notifications</span></a>
-        <sec:authorize access="hasRole('ADMIN')">
+        <sec:authorize access="hasRole('OWNER')">
             <div class="ss-nav-section">Administration</div>
             <a class="nav-link ${activeMenu == 'users' ? 'active' : ''}" href="<c:url value='/users'/>"><i class="bi bi-person-gear"></i><span>Users &amp; roles</span></a>
+            <a class="nav-link ${activeMenu == 'subscription' ? 'active' : ''}" href="<c:url value='/subscription'/>"><i class="bi bi-patch-check"></i><span>Subscription</span></a>
+            <a class="nav-link ${activeMenu == 'email' ? 'active' : ''}" href="<c:url value='/email'/>"><i class="bi bi-envelope-at"></i><span>Email</span></a>
             <a class="nav-link ${activeMenu == 'settings' ? 'active' : ''}" href="<c:url value='/settings'/>"><i class="bi bi-gear"></i><span>Settings</span></a>
             <a class="nav-link ${activeMenu == 'audit' ? 'active' : ''}" href="<c:url value='/audit'/>"><i class="bi bi-shield-check"></i><span>Audit logs</span></a>
         </sec:authorize>
+        <div class="ss-nav-section">Help</div>
+        <a class="nav-link" href="<c:url value='/guide/how-it-works.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i><span>How it works (PDF)</span></a>
+        <a class="nav-link" href="<c:url value='/guide/about.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-info-circle"></i><span>Who uses it (PDF)</span></a>
     </nav>
     <div class="ss-sidebar-footer">
         <c:if test="${not empty currentYear}">Academic year <c:out value="${currentYear.name}"/></c:if>
@@ -107,7 +131,10 @@
             </a>
             <div class="dropdown">
                 <button class="btn btn-link text-reset text-decoration-none d-flex align-items-center gap-2 p-0" data-bs-toggle="dropdown" aria-expanded="false">
-                    <span class="ss-avatar"><c:out value="${currentUser.initials}"/></span>
+                    <c:choose>
+                        <c:when test="${not empty currentPhoto}"><img class="ss-avatar" src="<c:url value='${currentPhoto}'/>" alt=""></c:when>
+                        <c:otherwise><span class="ss-avatar"><c:out value="${currentUser.initials}"/></span></c:otherwise>
+                    </c:choose>
                     <span class="d-none d-md-block text-start lh-sm">
                         <span class="d-block fw-semibold small"><c:out value="${currentUser.fullName}"/></span>
                         <span class="d-block text-secondary" style="font-size:.72rem"><c:out value="${currentUser.roleNames}"/></span>
@@ -115,8 +142,9 @@
                     <i class="bi bi-chevron-down small"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                    <li><a class="dropdown-item" href="<c:url value='/profile'/>"><i class="bi bi-person me-2"></i>My profile</a></li>
-                    <li><a class="dropdown-item" href="<c:url value='/profile/password'/>"><i class="bi bi-key me-2"></i>Change password</a></li>
+                    <c:if test="${not currentUser.visiting}"><li><a class="dropdown-item" href="<c:url value='/profile'/>"><i class="bi bi-person me-2"></i>My profile</a></li></c:if>
+                    <li><a class="dropdown-item" href="<c:url value='/guide/how-it-works.pdf'/>" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf me-2"></i>How it works (PDF)</a></li>
+                    <c:if test="${not currentUser.visiting}"><li><a class="dropdown-item" href="<c:url value='/profile/password'/>"><i class="bi bi-key me-2"></i>Change password</a></li></c:if>
                     <li><hr class="dropdown-divider"></li>
                     <li>
                         <form method="post" action="<c:url value='/logout'/>" class="m-0">
@@ -129,3 +157,29 @@
         </div>
     </header>
     <main class="ss-content ss-fade-in">
+        <c:if test="${currentUser.visiting}">
+            <div class="alert alert-primary d-flex align-items-center gap-3 ss-no-print" role="status"><i class="bi bi-buildings"></i>
+                <span class="flex-grow-1">You are working in <strong><c:out value="${school.name}"/></strong> as the administrator. Your changes are saved here.</span>
+                <form method="post" action="<c:url value='/school-visit/leave'/>" class="flex-shrink-0">
+                    <sec:csrfInput/><button class="btn btn-sm btn-primary"><i class="bi bi-arrow-left me-1"></i>Back to all institutes</button>
+                </form></div>
+        </c:if>
+        <c:if test="${not empty subscription and subscription.enforced and activeMenu != 'subscription'}">
+            <c:choose>
+                <c:when test="${subscription.blocked}">
+                    <div class="alert alert-danger d-flex align-items-center ss-no-print"><i class="bi bi-lock me-2"></i>
+                        <span>${subscription.trial ? 'The free trial has ended.' : 'The subscription has expired.'} Users cannot sign in.</span>
+                        <a class="btn btn-sm btn-danger ms-auto" href="<c:url value='/subscription'/>">Activate now</a></div>
+                </c:when>
+                <c:when test="${subscription.trial and subscription.trialRemaining <= 3}">
+                    <div class="alert alert-warning d-flex align-items-center ss-no-print"><i class="bi bi-hourglass-split me-2"></i>
+                        <span>Free trial: only <strong><c:out value="${subscription.trialRemaining}"/></strong> of <c:out value="${subscription.trialLimit}"/> logins left.</span>
+                        <a class="btn btn-sm btn-warning ms-auto" href="<c:url value='/subscription'/>">Subscribe</a></div>
+                </c:when>
+                <c:when test="${subscription.paidActive and subscription.daysLeft <= 15}">
+                    <div class="alert alert-warning d-flex align-items-center ss-no-print"><i class="bi bi-calendar-x me-2"></i>
+                        <span>Your subscription expires in <strong><c:out value="${subscription.daysLeft}"/></strong> days.</span>
+                        <a class="btn btn-sm btn-warning ms-auto" href="<c:url value='/subscription'/>">Renew</a></div>
+                </c:when>
+            </c:choose>
+        </c:if>

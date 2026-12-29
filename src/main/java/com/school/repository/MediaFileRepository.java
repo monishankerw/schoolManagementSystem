@@ -17,13 +17,13 @@ public interface MediaFileRepository extends JpaRepository<MediaFile, Long> {
     @Query("select m from MediaFile m where m.slot = :slot and m.active = true order by m.sortOrder, m.id")
     List<MediaFile> findActiveBySlot(@Param("slot") ImageSlot slot);
 
-    /** Active branding images (everything except student photos), in display order. */
-    @Query("select m from MediaFile m where m.active = true and m.slot <> com.school.entity.enums.ImageSlot.STUDENT_PHOTO "
+    /** Active branding images (everything except photos of people), in display order. */
+    @Query("select m from MediaFile m where m.active = true and m.slot not in (com.school.entity.enums.ImageSlot.STUDENT_PHOTO, com.school.entity.enums.ImageSlot.USER_PHOTO) "
             + "order by m.slot, m.sortOrder, m.id")
     List<MediaFile> findActiveBranding();
 
     @Query("select m from MediaFile m left join fetch m.uploadedBy where (:slot is null or m.slot = :slot) "
-            + "and m.slot <> com.school.entity.enums.ImageSlot.STUDENT_PHOTO order by m.slot, m.sortOrder, m.id")
+            + "and m.slot not in (com.school.entity.enums.ImageSlot.STUDENT_PHOTO, com.school.entity.enums.ImageSlot.USER_PHOTO) order by m.slot, m.sortOrder, m.id")
     List<MediaFile> findBranding(@Param("slot") ImageSlot slot);
 
     @Query("select coalesce(max(m.sortOrder), 0) from MediaFile m where m.slot = :slot")

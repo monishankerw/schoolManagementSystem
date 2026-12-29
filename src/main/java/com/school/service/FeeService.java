@@ -1,5 +1,6 @@
 package com.school.service;
 
+import com.school.email.EmailEvents;
 import com.school.dto.FeeDueView;
 import com.school.dto.FeePaymentForm;
 import com.school.dto.FeeStructureForm;
@@ -59,12 +60,14 @@ public class FeeService {
     private final CurrentUserService currentUserService;
     private final NotificationService notificationService;
     private final AuditService auditService;
+    private final EmailEvents emailEvents;
 
     public FeeService(FeeStructureRepository structureRepository, FeePaymentRepository paymentRepository,
                       FeeReceiptRepository receiptRepository, StudentRepository studentRepository,
                       SchoolClassRepository classRepository, AcademicYearService academicYearService,
                       CurrentUserService currentUserService, NotificationService notificationService,
-                      AuditService auditService) {
+                      AuditService auditService, EmailEvents emailEvents) {
+        this.emailEvents = emailEvents;
         this.structureRepository = structureRepository;
         this.paymentRepository = paymentRepository;
         this.receiptRepository = receiptRepository;
@@ -214,6 +217,7 @@ public class FeeService {
         auditService.log("FEE_PAYMENT", "FeePayment", payment.getId(), "Collected " + payment.getAmount() + " "
                 + payment.getPaymentMode() + " from " + student.getAdmissionNo() + " receipt " + receipt.getReceiptNo());
         Student detailed = studentRepository.findWithDetailsById(student.getId()).orElse(student);
+        emailEvents.feePaymentReceived(detailed, receipt);
         if (detailed.getParent() != null && detailed.getParent().getUser() != null) {
             notificationService.notify(detailed.getParent().getUser(), "Fee payment received",
                     "Rs. " + payment.getAmount().toPlainString() + " received for " + detailed.getFullName()

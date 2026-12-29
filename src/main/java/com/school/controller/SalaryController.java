@@ -31,10 +31,10 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Payroll, salary structures, salary disbursement and payslips (URL rules: ADMIN, ACCOUNTANT). */
+/** Payroll, salary structures, salary disbursement and payslips (URL rules: OWNER, ACCOUNTANT). */
 @Controller
 @RequestMapping("/salary")
-@PreAuthorize("hasAnyRole('ADMIN','ACCOUNTANT')")
+@PreAuthorize("hasAnyRole('OWNER','ACCOUNTANT')")
 public class SalaryController {
 
     private final SalaryService salaryService;
@@ -140,7 +140,7 @@ public class SalaryController {
     }
 
     @PostMapping("/payments/{id}/cancel")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public String cancel(@PathVariable Long id, @RequestParam(required = false) String reason,
                          RedirectAttributes redirect) {
         SalaryPayment payment = salaryService.cancel(id, reason);

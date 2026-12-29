@@ -52,6 +52,17 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.FORBIDDEN, "error/403", "You do not have permission to access this resource.");
     }
 
+    @ExceptionHandler(RateLimitExceededException.class)
+    public Object tooMany(RateLimitExceededException ex, HttpServletRequest request, RedirectAttributes redirect,
+                          jakarta.servlet.http.HttpServletResponse response) {
+        response.setHeader("Retry-After", String.valueOf(ex.getRetryAfterSeconds()));
+        if ("POST".equalsIgnoreCase(request.getMethod()) && isSameOrigin(request.getHeader("Referer"), request)) {
+            redirect.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:" + request.getHeader("Referer");
+        }
+        return error(HttpStatus.TOO_MANY_REQUESTS, "error/error", ex.getMessage());
+    }
+
     @ExceptionHandler(BusinessException.class)
     public Object business(BusinessException ex, HttpServletRequest request, RedirectAttributes redirect) {
         return redirectBackOrError(ex.getMessage(), request, redirect);

@@ -1,0 +1,5 @@
+<ul class="nav nav-pills mb-3 ss-no-print">
+    <li class="nav-item"><a class="nav-link ${emailTab == 'history' ? 'active' : ''}" href="<c:url value='/email'/>"><i class="bi bi-envelope-paper me-1"></i>History</a></li>
+    <li class="nav-item"><a class="nav-link ${emailTab == 'templates' ? 'active' : ''}" href="<c:url value='/email/templates'/>"><i class="bi bi-file-earmark-richtext me-1"></i>Templates</a></li>
+    <li class="nav-item"><a class="nav-link ${emailTab == 'settings' ? 'active' : ''}" href="<c:url value='/email/settings'/>"><i class="bi bi-gear me-1"></i>Settings</a></li>
+</ul>

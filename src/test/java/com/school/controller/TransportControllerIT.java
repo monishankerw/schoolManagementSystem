@@ -52,7 +52,7 @@ class TransportControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void adminCreatesVehicleRouteAndAssignsStudent() throws Exception {
         mvc.perform(post("/transport/vehicles").with(csrf())
                         .param("registrationNumber", "HR26 DK 4321").param("vehicleType", "VAN")
@@ -121,7 +121,7 @@ class TransportControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void routeWithActiveStudentsCannotBeDeleted() throws Exception {
         Long id = route("R-01").getId();
         mvc.perform(post("/transport/routes/" + id + "/delete").with(csrf())

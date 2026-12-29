@@ -1,33 +1,41 @@
 package com.school.service;
 
+import com.school.tenancy.CurrentSchool;
+import com.school.tenancy.PerSchoolCache;
+import java.time.Duration;
 import com.school.dto.SchoolForm;
 import com.school.entity.School;
 import com.school.exception.ResourceNotFoundException;
-import com.school.repository.SchoolRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Single-school profile (name, address, branding) used on every page and document. */
+/** Profile of the current school (name, address, branding) used on every page and document. */
 @Service
 public class SchoolService {
 
-    private final SchoolRepository repository;
     private final AuditService auditService;
+    private final SchoolContext schoolContext;
+    private final PerSchoolCache<School> cached;
 
-    public SchoolService(SchoolRepository repository, AuditService auditService) {
-        this.repository = repository;
+    public SchoolService(SchoolContext schoolContext, CurrentSchool currentSchool, AuditService auditService) {
+        this.schoolContext = schoolContext;
         this.auditService = auditService;
+        this.cached = new PerSchoolCache<>(currentSchool, Duration.ofSeconds(60),
+                () -> schoolContext.findCurrentSchool().orElse(null));
     }
 
-    @Transactional(readOnly = true)
+    /** School profile for display, from memory (detached: change it through {@link #update}). */
     public School getSchool() {
-        return repository.findFirstByOrderByIdAsc().orElse(null);
+        return cached.get();
     }
 
     @Transactional
     public School update(SchoolForm form) {
-        School school = repository.findFirstByOrderByIdAsc()
+        School school = schoolContext.findCurrentSchool()
                 .orElseThrow(() -> new ResourceNotFoundException("School profile is missing"));
+        if (form.getType() != null) {
+            school.setType(form.getType());
+        }
         school.setName(form.getName().trim());
         school.setBoard(form.getBoard());
         school.setAffiliationNo(form.getAffiliationNo());
@@ -40,6 +48,7 @@ public class SchoolService {
         school.setWebsite(form.getWebsite());
         school.setPrincipalName(form.getPrincipalName());
         school.setLogoUrl(form.getLogoUrl());
+        cached.invalidate();
         auditService.log("UPDATE", "School", school.getId(), "School profile updated");
         return school;
     }

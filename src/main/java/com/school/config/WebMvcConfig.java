@@ -17,6 +17,20 @@ import org.springframework.http.CacheControl;
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
 
+    private final org.springframework.beans.factory.ObjectProvider<com.school.service.PermissionService> permissions;
+
+    public WebMvcConfig(org.springframework.beans.factory.ObjectProvider<com.school.service.PermissionService> permissions,
+                        jakarta.servlet.ServletContext servletContext,
+                        @org.springframework.beans.factory.annotation.Value("${app.product-name:School Management}") String productName) {
+        this.permissions = permissions;
+        servletContext.setAttribute("productName", productName);   // ${productName} in every JSP, error pages too
+    }
+
+    @Override
+    public void addInterceptors(org.springframework.web.servlet.config.annotation.InterceptorRegistry registry) {
+        registry.addInterceptor(new com.school.security.PermissionInterceptor(permissions.getObject()));
+    }
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/css/**", "/js/**", "/images/**")

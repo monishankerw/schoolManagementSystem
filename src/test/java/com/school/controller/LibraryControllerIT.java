@@ -89,7 +89,7 @@ class LibraryControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void overdueDemoIssueReturnedWithFine() throws Exception {
         Long student = studentId("ADM202600001");
         BookIssue overdue = issueRepository.findByStudentId(student).stream()

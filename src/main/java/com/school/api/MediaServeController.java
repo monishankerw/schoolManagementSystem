@@ -1,12 +1,12 @@
 package com.school.api;
 
+import com.school.security.SecurityUser;
 import com.school.service.MediaService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Serves uploaded images at /media/{key}/{name}. Branding images are public (the login page needs them); student
- * photos require a signed-in user. Every upload gets a new random key, so responses are cached for a year.
+ * Serves uploaded images at /media/{key}/{name}. Branding images are public (the login page needs them); photos
+ * of people are shown only to those who may see them. Every upload gets a new random key, so responses are cached for a year.
  */
 @RestController
 public class MediaServeController {
@@ -36,7 +36,7 @@ public class MediaServeController {
             return ResponseEntity.notFound().build();
         }
         MediaService.StoredImage image = mediaService.load(key);
-        if (!image.slot().isBranding() && !signedIn()) {
+        if (!image.slot().isBranding() && !mediaService.canViewPhoto(viewer(), key, image.slot())) {
             return ResponseEntity.notFound().build();   // do not reveal that the photo exists
         }
         String etag = "\"" + image.sha256() + "\"";
@@ -56,8 +56,8 @@ public class MediaServeController {
                 .body(image.bytes());
     }
 
-    private static boolean signedIn() {
+    private static SecurityUser viewer() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        return auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken);
+        return auth != null && auth.getPrincipal() instanceof SecurityUser user ? user : null;
     }
 }

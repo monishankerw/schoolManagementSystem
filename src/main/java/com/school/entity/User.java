@@ -12,9 +12,9 @@ import java.util.Set;
 
 @Entity
 @Table(name = "users")
-public class User extends BaseEntity {
+public class User extends SchoolEntity {
 
-    @Column(nullable = false, unique = true, length = 60)
+    @Column(nullable = false, length = 60)
     private String username;
 
     @Column(nullable = false, length = 100)
@@ -23,7 +23,7 @@ public class User extends BaseEntity {
     @Column(nullable = false, length = 120)
     private String fullName;
 
-    @Column(unique = true, length = 120)
+    @Column(length = 120)
     private String email;
 
     @Column(length = 20)
@@ -33,6 +33,63 @@ public class User extends BaseEntity {
     private boolean enabled = true;
 
     private LocalDateTime lastLoginAt;
+
+    /** Set after the user confirms an OTP sent to their email address. */
+    @Column(nullable = false)
+    private boolean emailVerified;
+
+    /** Wrong passwords since the last sign-in; changed only by UserRepository updates, so counting never clashes with edits. */
+    @Column(nullable = false, updatable = false)
+    private int failedLogins;
+
+    /** Sign-in is refused until then. */
+    @Column(updatable = false)
+    private LocalDateTime lockedUntil;
+
+    /** The password was given by somebody else: the user must choose their own before doing anything. */
+    @Column(nullable = false)
+    private boolean mustChangePassword;
+
+    private String photoUrl;
+
+    /** API tokens issued before are refused; browser sessions are ended by UserSessions. */
+    private LocalDateTime credentialsChangedAt;
+
+    public LocalDateTime getCredentialsChangedAt() {
+        return credentialsChangedAt;
+    }
+
+    public LocalDateTime getLockedUntil() {
+        return lockedUntil;
+    }
+
+    public boolean isLocked() {
+        return lockedUntil != null && lockedUntil.isAfter(LocalDateTime.now());
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public void setMustChangePassword(boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
+    }
+
+    public String getPhotoUrl() {
+        return photoUrl;
+    }
+
+    public void setPhotoUrl(String photoUrl) {
+        this.photoUrl = photoUrl;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "user_roles",
@@ -57,6 +114,9 @@ public class User extends BaseEntity {
     }
 
     public void setPassword(String password) {
+        if (this.password != null) {
+            credentialsChangedAt = LocalDateTime.now();
+        }
         this.password = password;
     }
 

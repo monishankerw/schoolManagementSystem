@@ -22,7 +22,7 @@
                 </div>
                 <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i></button>
             </form>
-            <sec:authorize access="hasAnyRole('ADMIN','LIBRARIAN')">
+            <sec:authorize access="hasAnyRole('OWNER','LIBRARIAN')">
                 <a class="btn btn-primary" href="<c:url value='/library/issue'/>"><i class="bi bi-box-arrow-up-right me-1"></i>Issue a book</a>
             </sec:authorize>
         </div>
@@ -76,7 +76,7 @@
                         </td>
                         <td><ui:statusBadge value="${i.status}"/></td>
                         <td class="text-end text-nowrap">
-                            <sec:authorize access="hasAnyRole('ADMIN','LIBRARIAN')">
+                            <sec:authorize access="hasAnyRole('OWNER','LIBRARIAN')">
                                 <c:if test="${isIssued}">
                                     <form method="post" action="<c:url value='/library/issues/${i.id}/return'/>" class="d-inline"
                                           data-confirm="Record the return of &quot;<c:out value='${i.book.title}'/>&quot;? Any late fine is calculated automatically.">

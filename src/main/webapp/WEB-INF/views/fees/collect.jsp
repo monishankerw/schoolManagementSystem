@@ -35,7 +35,7 @@
                             </c:choose></td>
                         </tr>
                     </c:forEach>
-                    <c:if test="${empty dues}"><tr><td colspan="6" class="ss-empty">No fee structure defined for this class in the current year.</td></tr></c:if>
+                    <c:if test="${empty dues}"><tr><td colspan="6" class="ss-empty">No fee structure defined for this ${terms.unit.toLowerCase()} in the current year.</td></tr></c:if>
                     </tbody>
                 </table>
             </div>

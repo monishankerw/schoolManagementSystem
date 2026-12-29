@@ -1,5 +1,6 @@
 package com.school.service;
 
+import com.school.tenancy.CurrentSchool;
 import com.school.entity.AuditLog;
 import com.school.repository.AuditLogRepository;
 import com.school.security.CurrentUserService;
@@ -25,14 +26,21 @@ public class AuditService {
 
     private final AuditLogRepository repository;
     private final CurrentUserService currentUserService;
+    private final CurrentSchool currentSchool;
 
-    public AuditService(AuditLogRepository repository, CurrentUserService currentUserService) {
+    public AuditService(AuditLogRepository repository, CurrentUserService currentUserService,
+                        CurrentSchool currentSchool) {
+        this.currentSchool = currentSchool;
         this.repository = repository;
         this.currentUserService = currentUserService;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void log(String action, String entityName, Long entityId, String details) {
+        if (currentSchool.idOrNull() == null) {
+            log.info("{} {} {}: {} (no school chosen)", action, entityName, entityId, details);
+            return;
+        }
         try {
             AuditLog entry = new AuditLog();
             entry.setUsername(currentUserService.username());

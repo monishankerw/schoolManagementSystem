@@ -1,6 +1,14 @@
     </main>
     <footer class="text-center text-secondary small py-3">
-        &copy; <c:out value="${school.name}"/> &middot; SmartSchool ERP
+        <c:choose>
+            <c:when test="${not empty branding.footerText}"><div><c:out value="${branding.footerText}"/></div></c:when>
+            <c:otherwise><div>&copy; <c:out value="${empty school or school.platform ? productName : school.name}"/></div></c:otherwise>
+        </c:choose>
+        <c:if test="${not empty school and not school.platform}">
+            <c:if test="${not empty school.address}"><span><i class="bi bi-geo-alt"></i> <c:out value="${school.address}"/><c:if test="${not empty school.city}">, <c:out value="${school.city}"/></c:if></span></c:if>
+            <c:if test="${not empty school.phone}"><span class="ms-2"><i class="bi bi-telephone"></i> <c:out value="${school.phone}"/></span></c:if>
+            <c:if test="${not empty school.email}"><span class="ms-2"><i class="bi bi-envelope"></i> <c:out value="${school.email}"/></span></c:if>
+        </c:if>
     </footer>
 </div>
 
@@ -48,5 +56,6 @@
         integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt" crossorigin="anonymous"></script>
 </c:if>
 <script src="<c:url value='/js/app.js'/>"></script>
+<c:if test="${not empty pageScript}"><script src="<c:url value='${pageScript}'/>"></script></c:if>
 </body>
 </html>

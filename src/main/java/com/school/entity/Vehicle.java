@@ -14,9 +14,9 @@ import java.util.Set;
 
 @Entity
 @Table(name = "vehicles")
-public class Vehicle extends BaseEntity {
+public class Vehicle extends SchoolEntity {
 
-    @Column(nullable = false, unique = true, length = 20)
+    @Column(nullable = false, length = 20)
     private String registrationNumber;
 
     @Enumerated(EnumType.STRING)

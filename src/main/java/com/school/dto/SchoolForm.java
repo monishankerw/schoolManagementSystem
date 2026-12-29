@@ -1,5 +1,6 @@
 package com.school.dto;
 
+import com.school.entity.enums.InstitutionType;
 import com.school.entity.enums.*;
 import jakarta.validation.constraints.*;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -11,7 +12,10 @@ import java.util.Set;
 
 public class SchoolForm {
 
-    @NotBlank(message = "School name is required")
+    /** Null leaves the type as it is. */
+    private InstitutionType type;
+
+    @NotBlank(message = "Name is required")
     @Size(max = 150)
     private String name;
 
@@ -48,6 +52,22 @@ public class SchoolForm {
 
     @Pattern(regexp = "^$|^(https://|/).{1,250}$", message = "Logo must be an https:// URL or a path starting with /")
     private String logoUrl;
+
+    public static SchoolForm of(com.school.entity.School s) {
+        SchoolForm f = new SchoolForm();
+        if (s != null) {
+            org.springframework.beans.BeanUtils.copyProperties(s, f);
+        }
+        return f;
+    }
+
+    public InstitutionType getType() {
+        return type;
+    }
+
+    public void setType(InstitutionType type) {
+        this.type = type;
+    }
 
     public String getName() {
         return name;

@@ -43,12 +43,17 @@ import static org.mockito.Mockito.when;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class StudentAttendanceServiceTest {
 
+    @Mock
+    com.school.email.EmailEvents emailEvents;
+
+    @Mock com.school.repository.BulkSaveRepository bulkSave;
     @Mock StudentAttendanceRepository attendanceRepository;
     @Mock StudentRepository studentRepository;
     @Mock SectionRepository sectionRepository;
     @Mock CurrentUserService currentUserService;
     @Mock NotificationService notificationService;
     @Mock AuditService auditService;
+    @Mock LeaveService leaveService;
     @InjectMocks StudentAttendanceService service;
 
     private Section section;
@@ -113,7 +118,7 @@ class StudentAttendanceServiceTest {
     void rejectsFutureDate() {
         AttendanceSheetForm f = form(LocalDate.now().plusDays(1), new AttendanceSheetForm.Row(1L, AttendanceStatus.PRESENT, null));
         assertThatThrownBy(() -> service.saveSheet(f)).isInstanceOf(BusinessException.class).hasMessageContaining("future");
-        verify(attendanceRepository, never()).saveAll(any());
+        verify(bulkSave, never()).saveStudentAttendance(any());
     }
 
     @Test
@@ -121,7 +126,7 @@ class StudentAttendanceServiceTest {
         AttendanceSheetForm f = form(LocalDate.now(), new AttendanceSheetForm.Row(1L, AttendanceStatus.PRESENT, null),
                 new AttendanceSheetForm.Row(777L, AttendanceStatus.PRESENT, null));
         assertThatThrownBy(() -> service.saveSheet(f)).isInstanceOf(BusinessException.class).hasMessageContaining("not enrolled");
-        verify(attendanceRepository, never()).saveAll(any());
+        verify(bulkSave, never()).saveStudentAttendance(any());
     }
 
     @Test
@@ -139,7 +144,7 @@ class StudentAttendanceServiceTest {
 
         assertThat(saved).isEqualTo(2);
         ArgumentCaptor<List<StudentAttendance>> captor = ArgumentCaptor.forClass(List.class);
-        verify(attendanceRepository).saveAll(captor.capture());
+        verify(bulkSave).saveStudentAttendance(captor.capture());
         List<StudentAttendance> list = captor.getValue();
         assertThat(list.get(0).getId()).isNull();
         assertThat(list.get(0).getRemarks()).isEqualTo("sick");

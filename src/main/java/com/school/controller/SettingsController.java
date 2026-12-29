@@ -1,9 +1,9 @@
 package com.school.controller;
 
+import com.school.entity.enums.InstitutionType;
 import com.school.dto.AcademicYearForm;
 import com.school.dto.SchoolForm;
 import com.school.entity.AcademicYear;
-import com.school.entity.School;
 import com.school.service.AcademicYearService;
 import com.school.entity.enums.ImageSlot;
 import com.school.service.AuditService;
@@ -28,9 +28,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.Map;
 import java.util.Set;
 
-/** School profile, academic years and the audit trail (administrators only). */
+/** School profile, academic years and the audit trail (owners only). */
 @Controller
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('OWNER')")
 public class SettingsController {
 
     private final SchoolService schoolService;
@@ -60,7 +60,21 @@ public class SettingsController {
         }
         mediaService.brandingImages(null).forEach(m -> bySlot.get(m.getSlot()).add(m));
         model.addAttribute("imagesBySlot", bySlot);
+        if (!model.containsAttribute("themeForm")) {
+            model.addAttribute("themeForm", brandingService.theme());
+        }
         return "settings/branding";
+    }
+
+    @PostMapping("/settings/branding/theme")
+    public String saveTheme(@Valid @ModelAttribute("themeForm") com.school.dto.ThemeForm form, BindingResult result,
+                            Model model, RedirectAttributes redirect) {
+        if (result.hasErrors()) {
+            return branding(model);
+        }
+        brandingService.updateTheme(form);
+        redirect.addFlashAttribute("successMessage", "Colours and footer saved.");
+        return "redirect:/settings/branding";
     }
 
     @PostMapping("/settings/branding/upload")
@@ -104,8 +118,9 @@ public class SettingsController {
     @GetMapping("/settings")
     public String settings(Model model) {
         if (!model.containsAttribute("schoolForm")) {
-            model.addAttribute("schoolForm", toForm(schoolService.getSchool()));
+            model.addAttribute("schoolForm", SchoolForm.of(schoolService.getSchool()));
         }
+        model.addAttribute("types", InstitutionType.values());
         model.addAttribute("years", academicYearService.findAll());
         if (!model.containsAttribute("yearForm")) {
             model.addAttribute("yearForm", new AcademicYearForm());
@@ -117,12 +132,13 @@ public class SettingsController {
     public String saveSchool(@Valid @ModelAttribute("schoolForm") SchoolForm form, BindingResult result, Model model,
                              RedirectAttributes redirect) {
         if (result.hasErrors()) {
+            model.addAttribute("types", InstitutionType.values());
             model.addAttribute("years", academicYearService.findAll());
             model.addAttribute("yearForm", new AcademicYearForm());
             return "settings/index";
         }
         schoolService.update(form);
-        redirect.addFlashAttribute("successMessage", "School profile updated.");
+        redirect.addFlashAttribute("successMessage", "Profile updated.");
         return "redirect:/settings";
     }
 
@@ -153,24 +169,5 @@ public class SettingsController {
         model.addAttribute("q", q);
         model.addAttribute("pageQuery", PageUtils.queryString(Map.of("q", q == null ? "" : q)));
         return "audit/list";
-    }
-
-    private static SchoolForm toForm(School s) {
-        SchoolForm f = new SchoolForm();
-        if (s != null) {
-            f.setName(s.getName());
-            f.setBoard(s.getBoard());
-            f.setAffiliationNo(s.getAffiliationNo());
-            f.setAddress(s.getAddress());
-            f.setCity(s.getCity());
-            f.setState(s.getState());
-            f.setPincode(s.getPincode());
-            f.setPhone(s.getPhone());
-            f.setEmail(s.getEmail());
-            f.setWebsite(s.getWebsite());
-            f.setPrincipalName(s.getPrincipalName());
-            f.setLogoUrl(s.getLogoUrl());
-        }
-        return f;
     }
 }

@@ -32,7 +32,7 @@
             <div class="ss-form-section">Admission</div>
             <div class="row g-3">
                 <div class="col-md-4">
-                    <form:label path="sectionId" cssClass="form-label required">Class &amp; section</form:label>
+                    <form:label path="sectionId" cssClass="form-label required">${terms.unit} &amp; ${terms.section.toLowerCase()}</form:label>
                     <form:select path="sectionId" cssClass="form-select" cssErrorClass="form-select is-invalid">
                         <form:option value="" label="Select"/>
                         <c:forEach var="s" items="${sections}">
@@ -47,7 +47,7 @@
                     <form:label path="status" cssClass="form-label required">Status</form:label>
                     <form:select path="status" cssClass="form-select" items="${statuses}"/>
                 </div>
-                <ui:field path="previousSchool" label="Previous school" col="col-md-6" maxlength="150"/>
+                <ui:field path="previousSchool" label="Previous school or college" col="col-md-6" maxlength="150"/>
                 <ui:field path="remarks" label="Remarks" col="col-md-6" maxlength="500"/>
             </div>
 

@@ -28,12 +28,12 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Transport: routes, vehicles and student assignments. URL rule allows ADMIN, PRINCIPAL, ACCOUNTANT; writes ADMIN, PRINCIPAL. */
+/** Transport: routes, vehicles and student assignments. URL rule allows OWNER, PRINCIPAL, ACCOUNTANT; writes OWNER, PRINCIPAL. */
 @Controller
 @RequestMapping("/transport")
 public class TransportController {
 
-    private static final String WRITE = "hasAnyRole('ADMIN','PRINCIPAL')";
+    private static final String WRITE = "hasAnyRole('OWNER','PRINCIPAL')";
 
     private final TransportService transportService;
 
@@ -195,7 +195,7 @@ public class TransportController {
                     st.getEndDate() == null ? "" : st.getEndDate(), st.isActive() ? "Active" : "Inactive"));
         }
         ExcelExporter.writeToResponse(response, "transport-students-" + LocalDate.now() + ".xlsx", "Transport",
-                List.of("Admission No", "Student", "Class", "Route code", "Route", "Pickup point", "Monthly fee",
+                List.of("Admission No", "Student", "Class/Course", "Route code", "Route", "Pickup point", "Monthly fee",
                         "Start date", "End date", "Status"), rows);
     }
 

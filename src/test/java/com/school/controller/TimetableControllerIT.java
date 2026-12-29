@@ -117,7 +117,7 @@ class TimetableControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void createEditDeleteEntry() throws Exception {
         mvc.perform(entry(s8A, DayOfWeek.TUESDAY, 1, math8.getId(), anita.getId()))
                 .andExpect(status().is3xxRedirection())
@@ -141,7 +141,7 @@ class TimetableControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void clashesAndMismatchesRejected() throws Exception {
         long before = timetableRepository.count();
         // section slot taken (demo: Class 8 A Monday period 1)

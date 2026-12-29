@@ -17,5 +17,8 @@ public interface SubjectRepository extends JpaRepository<Subject, Long> {
 
     boolean existsBySchoolClassIdAndCodeIgnoreCase(Long classId, String code);
 
+    @Query("select s from Subject s join fetch s.schoolClass where s.id = :id")
+    java.util.Optional<Subject> findWithClassById(@Param("id") Long id);
+
     boolean existsBySchoolClassIdAndCodeIgnoreCaseAndIdNot(Long classId, String code, Long id);
 }

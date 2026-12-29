@@ -12,9 +12,9 @@ import java.util.Set;
 
 @Entity
 @Table(name = "routes")
-public class TransportRoute extends BaseEntity {
+public class TransportRoute extends SchoolEntity {
 
-    @Column(nullable = false, unique = true, length = 20)
+    @Column(nullable = false, length = 20)
     private String routeCode;
 
     @Column(nullable = false, length = 120)

@@ -14,7 +14,7 @@ import java.util.Set;
 
 @Entity
 @Table(name = "notices", indexes = @Index(name = "idx_notice_publish", columnList = "publish_date"))
-public class Notice extends BaseEntity {
+public class Notice extends SchoolEntity {
 
     @Column(nullable = false, length = 200)
     private String title;

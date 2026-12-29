@@ -10,7 +10,7 @@
 <%@ attribute name="maxlength" required="false" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
-<c:set var="t" value="${empty type ? 'text' : type}"/>
+<c:set var="t" value="${empty pageScope.type ? 'text' : pageScope.type}"/>
 <div class="${empty col ? 'col-md-6' : col}">
     <form:label path="${path}" cssClass="form-label ${required ? 'required' : ''}"><c:out value="${label}"/></form:label>
     <c:choose>

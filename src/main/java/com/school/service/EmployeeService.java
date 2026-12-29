@@ -35,7 +35,7 @@ public class EmployeeService {
 
     /** Roles a staff login may be created with. Teaching staff always get TEACHER. */
     public static final Set<RoleName> STAFF_LOGIN_ROLES = EnumSet.of(RoleName.TEACHER, RoleName.ACCOUNTANT,
-            RoleName.LIBRARIAN);
+            RoleName.LIBRARIAN, RoleName.EMPLOYEE);
 
     private final EmployeeRepository employeeRepository;
     private final TeacherRepository teacherRepository;
@@ -183,10 +183,18 @@ public class EmployeeService {
     /**
      * Creates a login for the employee with a temporary password. Teaching staff always get the TEACHER role;
      * non-teaching staff get the requested role (ACCOUNTANT, LIBRARIAN or TEACHER).
-     * @return the temporary password, to be shown once to the administrator
+     * @return the temporary password, to be shown once to the owner
      */
     @Transactional
     public String createLoginAccount(Long employeeId, RoleName requestedRole) {
+        String password = ReferenceGenerator.randomPassword(10);
+        createLoginAccount(employeeId, requestedRole, null, password);
+        return password;
+    }
+
+    /** Same with a chosen username (null: made from the employee code) and password. */
+    @Transactional
+    public User createLoginAccount(Long employeeId, RoleName requestedRole, String username, String password) {
         Employee employee = get(employeeId);
         if (employee.getUser() != null) {
             throw new BusinessException(employee.getFullName() + " already has a login (" + employee.getUser().getUsername() + ").");
@@ -199,16 +207,17 @@ public class EmployeeService {
             role = RoleName.TEACHER;
         } else {
             if (requestedRole == null || !STAFF_LOGIN_ROLES.contains(requestedRole)) {
-                throw new BusinessException("Choose a role for the login: Accountant, Librarian or Teacher.");
+                throw new BusinessException("Choose a role for the login: Employee, Accountant, Librarian or Teacher.");
             }
             role = requestedRole;
         }
-        String password = ReferenceGenerator.randomPassword(10);
-        User user = userService.createLinkedAccount(employee.getEmployeeCode().toLowerCase(), employee.getFullName(),
-                employee.getEmail(), role, password);
+        User user = StringUtils.hasText(username)
+                ? userService.createLinkedAccountNamed(username, employee.getFullName(), employee.getEmail(), role, password)
+                : userService.createLinkedAccount(employee.getEmployeeCode().toLowerCase(), employee.getFullName(),
+                        employee.getEmail(), role, password);
         employee.setUser(user);
         auditService.log("UPDATE", "Employee", employeeId, "Created login " + user.getUsername() + " (" + role + ")");
-        return password;
+        return user;
     }
 
     private String resolveCode(String requested, Long employeeId) {

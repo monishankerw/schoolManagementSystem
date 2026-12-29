@@ -39,10 +39,15 @@ public final class ReferenceGenerator {
     /** Random alphanumeric string (no ambiguous characters) for temporary passwords. */
     public static String randomPassword(int length) {
         String alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$%";
-        StringBuilder sb = new StringBuilder(length);
-        for (int i = 0; i < length; i++) {
-            sb.append(alphabet.charAt(RANDOM.nextInt(alphabet.length())));
+        while (true) {
+            StringBuilder sb = new StringBuilder(length);
+            for (int i = 0; i < length; i++) {
+                sb.append(alphabet.charAt(RANDOM.nextInt(alphabet.length())));
+            }
+            // The password policy needs a letter and a digit; draw again when one is missing.
+            if (length < 2 || (sb.chars().anyMatch(Character::isLetter) && sb.chars().anyMatch(Character::isDigit))) {
+                return sb.toString();
+            }
         }
-        return sb.toString();
     }
 }

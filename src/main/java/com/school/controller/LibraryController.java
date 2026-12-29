@@ -33,12 +33,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Library: catalogue and circulation. URL rule allows ADMIN, PRINCIPAL, LIBRARIAN; writes are ADMIN, LIBRARIAN. */
+/** Library: catalogue and circulation. URL rule allows OWNER, PRINCIPAL, LIBRARIAN; writes are OWNER, LIBRARIAN. */
 @Controller
 @RequestMapping("/library")
 public class LibraryController {
 
-    private static final String WRITE = "hasAnyRole('ADMIN','LIBRARIAN')";
+    private static final String WRITE = "hasAnyRole('OWNER','LIBRARIAN')";
     private static final Set<String> BOOK_SORTABLE = Set.of("title", "author", "isbn", "category", "availableCopies", "totalCopies");
     private static final Sort BOOK_DEFAULT_SORT = Sort.by("title");
     private static final Set<String> ISSUE_SORTABLE = Set.of("issueDate", "dueDate", "returnDate", "status", "fineAmount");

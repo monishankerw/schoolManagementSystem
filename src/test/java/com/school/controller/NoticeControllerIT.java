@@ -109,7 +109,7 @@ class NoticeControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void adminValidationErrorsReturnForm() throws Exception {
         mvc.perform(post("/notices").with(csrf()).param("title", "").param("content", "")
                         .param("audience", "ALL").param("publishDate", LocalDate.now().toString())

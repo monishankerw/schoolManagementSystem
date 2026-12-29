@@ -1,5 +1,6 @@
 package com.school.controller;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.school.dto.StudentForm;
 import com.school.entity.AcademicYear;
 import com.school.entity.Student;
@@ -43,15 +44,23 @@ public class StudentController {
     private static final Set<String> SORTABLE = Set.of("admissionNo", "firstName", "admissionDate", "rollNumber", "status");
     private static final Sort DEFAULT_SORT = Sort.by("firstName").and(Sort.by("lastName"));
 
+    private final com.school.service.DocumentService documents;
+    private final com.school.service.PermissionService permissions;
     private final StudentService studentService;
     private final AcademicService academicService;
     private final AcademicYearService academicYearService;
     private final FeeService feeService;
     private final com.school.service.MediaService mediaService;
 
+    private final com.school.service.LoginMailNotes mailNotes;
+
     public StudentController(StudentService studentService, AcademicService academicService,
                              AcademicYearService academicYearService, FeeService feeService,
-                             com.school.service.MediaService mediaService) {
+                             com.school.service.MediaService mediaService,
+            com.school.service.DocumentService documents, com.school.service.PermissionService permissions, com.school.service.LoginMailNotes mailNotes) {
+        this.mailNotes = mailNotes;
+        this.documents = documents;
+        this.permissions = permissions;
         this.studentService = studentService;
         this.academicService = academicService;
         this.academicYearService = academicYearService;
@@ -107,12 +116,12 @@ public class StudentController {
                     s.getAdmissionDate(), s.getStatus().name()));
         }
         ExcelExporter.writeToResponse(response, "students-" + LocalDate.now() + ".xlsx", "Students",
-                List.of("Admission No", "Name", "Class", "Roll No", "Gender", "Date of birth", "Parent", "Parent phone",
+                List.of("Admission No", "Name", "Class/Course", "Roll No", "Gender", "Date of birth", "Parent", "Parent phone",
                         "Admission date", "Status"), rows);
     }
 
     @GetMapping("/new")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public String newForm(Model model) {
         StudentForm form = new StudentForm();
         form.setAdmissionDate(LocalDate.now());
@@ -121,7 +130,7 @@ public class StudentController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public String create(@Valid @ModelAttribute("studentForm") StudentForm form, BindingResult result,
                          Model model, RedirectAttributes redirect) {
         if (result.hasErrors()) {
@@ -133,8 +142,9 @@ public class StudentController {
         return "redirect:/students/" + saved.getId();
     }
 
+    @Transactional(readOnly = true)
     @GetMapping("/{id}")
-    public String view(@PathVariable Long id, Model model) {
+    public String view(@PathVariable Long id, Model model, jakarta.servlet.http.HttpServletRequest request) {
         Student student = studentService.get(id);
         model.addAttribute("student", student);
         model.addAttribute("admission", studentService.admissionOf(id));
@@ -145,18 +155,22 @@ public class StudentController {
             LocalDate to = LocalDate.now().isBefore(year.getEndDate()) ? LocalDate.now() : year.getEndDate();
             model.addAttribute("attendancePercent", studentService.attendancePercent(id, year.getStartDate(), to));
         }
+        if (request.isUserInRole("OWNER") || request.isUserInRole("PRINCIPAL") && permissions.of(com.school.entity.enums.RoleName.PRINCIPAL)
+                .contains(com.school.entity.enums.Permission.DOCUMENTS)) {
+            model.addAttribute("documents", documents.ofStudent(id));
+        }
         return "student/view";
     }
 
     @GetMapping("/{id}/edit")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public String editForm(@PathVariable Long id, Model model) {
         model.addAttribute("studentForm", studentService.formFor(id));
         return formView(model);
     }
 
     @PostMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public String update(@PathVariable Long id, @Valid @ModelAttribute("studentForm") StudentForm form,
                          BindingResult result, Model model, RedirectAttributes redirect) {
         form.setId(id);
@@ -169,7 +183,7 @@ public class StudentController {
     }
 
     @PostMapping("/{id}/delete")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public String delete(@PathVariable Long id, RedirectAttributes redirect) {
         studentService.delete(id);
         redirect.addFlashAttribute("successMessage", "Student deleted.");
@@ -177,16 +191,17 @@ public class StudentController {
     }
 
     @PostMapping("/{id}/accounts")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public String createAccounts(@PathVariable Long id, RedirectAttributes redirect) {
         Map<String, String> created = studentService.createPortalAccounts(id);
         redirect.addFlashAttribute("createdAccounts", created);
+        redirect.addFlashAttribute("mailNotes", mailNotes.of(created.keySet()));
         redirect.addFlashAttribute("successMessage", "Portal accounts created. Share the temporary passwords securely.");
         return "redirect:/students/" + id;
     }
 
     @PostMapping("/{id}/photo")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public String uploadPhoto(@PathVariable Long id, @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
                               RedirectAttributes redirect) throws IOException {
         mediaService.uploadStudentPhoto(id, file.getBytes(), file.getOriginalFilename());
@@ -195,7 +210,7 @@ public class StudentController {
     }
 
     @PostMapping("/{id}/photo/delete")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     public String removePhoto(@PathVariable Long id, RedirectAttributes redirect) {
         mediaService.removeStudentPhoto(id);
         redirect.addFlashAttribute("successMessage", "Photo removed.");

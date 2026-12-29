@@ -33,14 +33,14 @@ import java.util.Map;
  * Images and branding API.
  * <pre>
  * GET    /api/branding                 current images used by every page (public)
- * GET    /api/media/slots              all replaceable image slots and their defaults   (ADMIN)
- * GET    /api/media?slot=              uploaded branding images                          (ADMIN)
- * POST   /api/media                    multipart: file, slot, altText -> upload         (ADMIN)
- * PATCH  /api/media/{id}               {"active", "sortOrder", "altText"}               (ADMIN)
- * DELETE /api/media/{id}                                                                (ADMIN)
- * PUT    /api/branding/rotation        {"seconds": 8}  automatic background change      (ADMIN)
- * POST   /api/students/{id}/photo      multipart: file                                  (ADMIN, PRINCIPAL)
- * DELETE /api/students/{id}/photo                                                       (ADMIN, PRINCIPAL)
+ * GET    /api/media/slots              all replaceable image slots and their defaults   (OWNER)
+ * GET    /api/media?slot=              uploaded branding images                          (OWNER)
+ * POST   /api/media                    multipart: file, slot, altText -> upload         (OWNER)
+ * PATCH  /api/media/{id}               {"active", "sortOrder", "altText"}               (OWNER)
+ * DELETE /api/media/{id}                                                                (OWNER)
+ * PUT    /api/branding/rotation        {"seconds": 8}  automatic background change      (OWNER)
+ * POST   /api/students/{id}/photo      multipart: file                                  (OWNER, PRINCIPAL)
+ * DELETE /api/students/{id}/photo                                                       (OWNER, PRINCIPAL)
  * </pre>
  */
 @RestController
@@ -60,8 +60,31 @@ public class MediaApiController {
         return brandingService.current();
     }
 
+    public record ThemePreview(String css) {
+    }
+
+    /** The CSS these colours would give, for the preview on the branding page. Saves nothing. */
+    @GetMapping("/branding/preview")
+    @PreAuthorize("hasRole('OWNER')")
+    public ThemePreview preview(@jakarta.validation.Valid com.school.dto.ThemeForm form) {
+        return new ThemePreview(com.school.utility.ThemeCss.of(form.getPrimaryColor(), form.getSecondaryColor(),
+                form.getBackgroundColor(), form.getSidebarColor(), form.getHeaderColor(), form.getButtonColor()));
+    }
+
+    @GetMapping("/branding/theme")
+    @PreAuthorize("hasRole('OWNER')")
+    public com.school.dto.ThemeForm theme() {
+        return brandingService.theme();
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/branding/theme")
+    @PreAuthorize("hasRole('OWNER')")
+    public BrandingView saveTheme(@jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody com.school.dto.ThemeForm form) {
+        return brandingService.updateTheme(form);
+    }
+
     @GetMapping("/media/slots")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public List<Map<String, Object>> slots() {
         return Arrays.stream(ImageSlot.values()).map(s -> {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -75,13 +98,13 @@ public class MediaApiController {
     }
 
     @GetMapping("/media")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public List<MediaFileResponse> list(@RequestParam(required = false) ImageSlot slot) {
         return mediaService.brandingImages(slot).stream().map(MediaFileResponse::of).toList();
     }
 
     @PostMapping(value = "/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     @ResponseStatus(HttpStatus.CREATED)
     public MediaFileResponse upload(@RequestParam ImageSlot slot, @RequestPart("file") MultipartFile file,
                                     @RequestParam(required = false) String altText) {
@@ -89,20 +112,20 @@ public class MediaApiController {
     }
 
     @PatchMapping("/media/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public MediaFileResponse update(@PathVariable Long id, @RequestBody MediaUpdateRequest request) {
         return MediaFileResponse.of(mediaService.update(id, request.active(), request.sortOrder(), request.altText()));
     }
 
     @DeleteMapping("/media/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         mediaService.delete(id);
     }
 
     @PutMapping("/branding/rotation")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public BrandingView rotation(@RequestBody RotationRequest request) {
         if (request.seconds() == null) {
             throw new BusinessException("seconds is required");
@@ -111,14 +134,14 @@ public class MediaApiController {
     }
 
     @PostMapping(value = "/students/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     @ResponseStatus(HttpStatus.CREATED)
     public MediaFileResponse studentPhoto(@PathVariable Long id, @RequestPart("file") MultipartFile file) {
         return MediaFileResponse.of(mediaService.uploadStudentPhoto(id, bytes(file), file.getOriginalFilename()));
     }
 
     @DeleteMapping("/students/{id}/photo")
-    @PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL')")
+    @PreAuthorize("hasAnyRole('OWNER','PRINCIPAL')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeStudentPhoto(@PathVariable Long id) {
         mediaService.removeStudentPhoto(id);

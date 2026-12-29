@@ -53,7 +53,7 @@ public class JwtTokenService {
         } catch (JwtException e) {
             throw new InvalidTokenException("Invalid or expired refresh token");
         }
-        SecurityUser user = (SecurityUser) userDetailsService.loadUserByUsername(jwt.getSubject());
+        SecurityUser user = userDetailsService.loadForToken(jwt);
         if (!user.isEnabled()) {
             throw new DisabledException("Account is disabled");
         }
@@ -68,6 +68,7 @@ public class JwtTokenService {
                 .issuedAt(now)
                 .expiresAt(now.plus(ttl))
                 .claim(JwtConfig.CLAIM_USER_ID, user.getId())
+                .claim(JwtConfig.CLAIM_SCHOOL_ID, user.getSchoolId())
                 .claim(JwtConfig.CLAIM_TOKEN_TYPE, type);
         if (roles != null) {
             claims.claim(JwtConfig.CLAIM_ROLES, roles);

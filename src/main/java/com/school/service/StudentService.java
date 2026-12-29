@@ -1,5 +1,6 @@
 package com.school.service;
 
+import com.school.email.EmailEvents;
 import com.school.dto.StudentForm;
 import com.school.entity.AcademicYear;
 import com.school.entity.Admission;
@@ -49,12 +50,14 @@ public class StudentService {
     private final StudentMapper mapper;
     private final AuditService auditService;
     private final StudentAttendanceRepository attendanceRepository;
+    private final EmailEvents emailEvents;
 
     public StudentService(StudentRepository studentRepository, ParentRepository parentRepository,
                           SectionRepository sectionRepository, AdmissionRepository admissionRepository,
                           FeePaymentRepository feePaymentRepository, AcademicYearService academicYearService,
                           UserService userService, StudentMapper mapper, AuditService auditService,
-                          StudentAttendanceRepository attendanceRepository) {
+                          StudentAttendanceRepository attendanceRepository, EmailEvents emailEvents) {
+        this.emailEvents = emailEvents;
         this.studentRepository = studentRepository;
         this.parentRepository = parentRepository;
         this.sectionRepository = sectionRepository;
@@ -138,6 +141,7 @@ public class StudentService {
         admission.setRemarks(form.getRemarks());
         admissionRepository.save(admission);
 
+        emailEvents.admissionConfirmed(saved);
         auditService.log("CREATE", "Student", saved.getId(), "Admitted " + saved.getFullName() + " ("
                 + saved.getAdmissionNo() + ") to " + section.getDisplayName());
         return saved;
@@ -179,7 +183,7 @@ public class StudentService {
 
     /**
      * Creates student and parent logins (if missing) with temporary passwords.
-     * @return username to temporary password, to be shown once to the administrator
+     * @return username to temporary password, to be shown once to the owner
      */
     @Transactional
     public Map<String, String> createPortalAccounts(Long id) {
@@ -190,6 +194,7 @@ public class StudentService {
             User u = userService.createLinkedAccount(student.getAdmissionNo(), student.getFullName(),
                     student.getEmail(), RoleName.STUDENT, pwd);
             student.setUser(u);
+            userService.mailStudentLogin(student);
             created.put(u.getUsername(), pwd);
         }
         Parent parent = student.getParent();

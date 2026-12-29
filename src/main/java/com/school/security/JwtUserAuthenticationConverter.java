@@ -1,5 +1,6 @@
 package com.school.security;
 
+import com.school.tenancy.SchoolScope;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.DisabledException;
@@ -24,10 +25,11 @@ public class JwtUserAuthenticationConverter implements Converter<Jwt, AbstractAu
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
-        SecurityUser user = (SecurityUser) userDetailsService.loadUserByUsername(jwt.getSubject());
+        SecurityUser user = userDetailsService.loadForToken(jwt);
         if (!user.isEnabled()) {
             throw new DisabledException("Account is disabled");
         }
+        SchoolScope.set(user.getSchoolId());   // for the rest of the request; SchoolScopeFilter clears it
         UsernamePasswordAuthenticationToken auth =
                 new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
         auth.setDetails(jwt);

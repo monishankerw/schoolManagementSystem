@@ -51,7 +51,11 @@ public class PortalAccessService {
     /** The requested student if the user may see them, the first accessible student when id is null. */
     @Transactional(readOnly = true)
     public Student requireAccessibleStudent(SecurityUser user, Long studentId) {
-        List<Student> students = accessibleStudents(user);
+        return requireOneOf(accessibleStudents(user), studentId);
+    }
+
+    /** Same check against the user's students when they have been loaded already. */
+    public Student requireOneOf(List<Student> students, Long studentId) {
         if (students.isEmpty()) {
             throw new AccessDeniedException("No student is linked to this account.");
         }

@@ -11,6 +11,7 @@
                 <li>Username <strong><c:out value="${a.key}"/></strong> &mdash; password <code><c:out value="${a.value}"/></code></li>
             </c:forEach>
         </ul>
+        <ui:loginMail/>
     </div>
 </c:if>
 
@@ -37,20 +38,20 @@
                 </div>
             </div>
             <div class="card-footer bg-transparent d-flex flex-wrap gap-2 justify-content-center ss-no-print">
-                <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+                <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                     <a class="btn btn-sm btn-primary" href="<c:url value='/employees/${employee.id}/edit'/>"><i class="bi bi-pencil me-1"></i>Edit</a>
                 </sec:authorize>
                 <c:if test="${not empty teacher}">
-                    <a class="btn btn-sm btn-outline-primary" href="<c:url value='/teachers/${teacher.id}'/>"><i class="bi bi-person-video3 me-1"></i>Teacher page</a>
+                    <a class="btn btn-sm btn-outline-primary" href="<c:url value='/teachers/${teacher.id}'/>"><i class="bi bi-person-video3 me-1"></i>${terms.teacher} page</a>
                 </c:if>
-                <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
+                <sec:authorize access="hasAnyRole('OWNER','ACCOUNTANT')">
                     <c:if test="${not empty salaryStructure}">
                         <a class="btn btn-sm btn-success" href="<c:url value='/salary/pay?employeeId=${employee.id}'/>"><i class="bi bi-cash me-1"></i>Pay salary</a>
                     </c:if>
                 </sec:authorize>
                 <button type="button" class="btn btn-sm btn-light" data-print><i class="bi bi-printer"></i></button>
             </div>
-            <sec:authorize access="hasRole('ADMIN')">
+            <sec:authorize access="hasRole('OWNER')">
                 <c:if test="${empty employee.user and employee.status == 'ACTIVE'}">
                     <div class="card-footer bg-transparent ss-no-print">
                         <form method="post" action="<c:url value='/employees/${employee.id}/create-login'/>" class="d-flex gap-2 justify-content-center"
@@ -95,7 +96,7 @@
                 </dl>
             </div>
         </div>
-        <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
+        <sec:authorize access="hasAnyRole('OWNER','ACCOUNTANT')">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span>Salary</span>
@@ -130,4 +131,24 @@
         </sec:authorize>
     </div>
 </div>
+<c:if test="${documents != null}">
+    <div class="card mt-3 ss-no-print"><div class="card-header">Documents</div>
+        <ul class="list-group list-group-flush">
+            <c:forEach var="d" items="${documents}">
+                <li class="list-group-item d-flex justify-content-between align-items-center"><a href="<c:url value='/documents/${d.id}/file'/>"><i class="bi bi-file-earmark me-1"></i><c:out value="${d.title}"/></a>
+                    <form method="post" action="<c:url value='/documents/${d.id}/delete'/>" data-confirm="Delete this document?"><sec:csrfInput/>
+                        <button class="btn btn-sm btn-light text-danger" title="Delete"><i class="bi bi-trash"></i></button></form></li>
+            </c:forEach>
+            <c:if test="${empty documents}"><li class="list-group-item text-secondary">No documents yet.</li></c:if>
+        </ul>
+        <div class="card-body border-top">
+            <form method="post" action="<c:url value='/documents'/>" enctype="multipart/form-data" class="row g-2">
+                <sec:csrfInput/><input type="hidden" name="employeeId" value="${employee.id}">
+                <div class="col-md-5"><input class="form-control form-control-sm" name="title" placeholder="Title, e.g. Birth certificate" aria-label="Title" maxlength="150" required></div>
+                <div class="col-md-5"><input class="form-control form-control-sm" type="file" name="file" accept="application/pdf,image/png,image/jpeg,image/webp" aria-label="File" data-preview="none" data-max-bytes="5242880" required></div>
+                <div class="col-md-2"><button class="btn btn-sm btn-primary w-100" data-loading-text="Uploading..."><i class="bi bi-upload me-1"></i>Add</button></div>
+            </form>
+            <div class="form-text">PDF, JPG, PNG or WebP, up to 5 MB.</div>
+        </div></div>
+</c:if>
 <%@ include file="/WEB-INF/views/common/footer.jspf" %>

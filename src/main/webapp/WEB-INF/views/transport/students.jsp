@@ -19,7 +19,7 @@
             </form>
             <div class="d-flex gap-2">
                 <a class="btn btn-outline-success" href="<c:url value='/transport/students/export'/><c:if test='${not empty routeId}'>?routeId=${routeId}</c:if>"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
-                <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+                <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                     <a class="btn btn-primary" href="<c:url value='/transport/students/assign'/><c:if test='${not empty routeId}'>?routeId=${routeId}</c:if>"><i class="bi bi-person-plus me-1"></i>Assign student</a>
                 </sec:authorize>
             </div>
@@ -29,7 +29,7 @@
                 <thead>
                 <tr>
                     <th>Student</th>
-                    <th>Class</th>
+                    <th>${terms.unit}</th>
                     <th>Route</th>
                     <th>Pickup point</th>
                     <th class="text-end">Monthly fee</th>
@@ -54,7 +54,7 @@
                         <td class="text-nowrap"><c:out value="${empty st.endDate ? '-' : st.endDate}"/></td>
                         <td><ui:statusBadge value="${st.active ? 'ACTIVE' : 'INACTIVE'}"/></td>
                         <td class="text-end text-nowrap">
-                            <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+                            <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                                 <a class="btn btn-sm btn-light" href="<c:url value='/transport/students/${st.id}/edit'/>" title="Edit"><i class="bi bi-pencil"></i></a>
                                 <c:if test="${st.active}">
                                     <form method="post" action="<c:url value='/transport/students/${st.id}/deactivate'/>" class="d-inline"

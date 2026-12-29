@@ -10,17 +10,17 @@
                     <c:forEach var="y" items="${years}"><option value="${y.id}" ${y.id == yearId ? 'selected' : ''}><c:out value="${y.name}"/></option></c:forEach>
                 </select>
                 <select name="classId" class="form-select" data-autosubmit>
-                    <option value="">All classes</option>
+                    <option value="">All ${terms.units.toLowerCase()}</option>
                     <c:forEach var="c" items="${classes}"><option value="${c.id}" ${c.id == classId ? 'selected' : ''}><c:out value="${c.name}"/></option></c:forEach>
                 </select>
             </form>
-            <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
+            <sec:authorize access="hasAnyRole('OWNER','ACCOUNTANT')">
                 <a class="btn btn-primary" href="<c:url value='/fees/structure/new'/>"><i class="bi bi-plus-lg me-1"></i>Add fee</a>
             </sec:authorize>
         </div>
         <div class="table-responsive">
             <table class="table table-hover">
-                <thead><tr><th>Class</th><th>Fee type</th><th>Description</th><th>Due date</th><th class="text-end">Amount</th><th></th></tr></thead>
+                <thead><tr><th>${terms.unit}</th><th>Fee type</th><th>Description</th><th>Due date</th><th class="text-end">Amount</th><th></th></tr></thead>
                 <tbody>
                 <c:forEach var="f" items="${structures}">
                     <tr>
@@ -30,7 +30,7 @@
                         <td><c:out value="${f.dueDate}"/></td>
                         <td class="text-end fw-semibold">&#8377;<fmt:formatNumber value="${f.amount}" minFractionDigits="2"/></td>
                         <td class="text-end text-nowrap">
-                            <sec:authorize access="hasAnyRole('ADMIN','ACCOUNTANT')">
+                            <sec:authorize access="hasAnyRole('OWNER','ACCOUNTANT')">
                                 <a class="btn btn-sm btn-light" href="<c:url value='/fees/structure/${f.id}/edit'/>"><i class="bi bi-pencil"></i></a>
                                 <form method="post" action="<c:url value='/fees/structure/${f.id}/delete'/>" class="d-inline" data-confirm="Delete this fee head?">
                                     <sec:csrfInput/><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button>

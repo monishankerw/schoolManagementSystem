@@ -26,7 +26,7 @@
             </tbody>
         </table>
     </div>
-    <div class="card-footer small text-secondary">Please pay at the school office. Online payment is not enabled.</div>
+    <div class="card-footer small text-secondary">Please pay at the office. Online payment is not enabled.</div>
 </div>
 <div class="card">
     <div class="card-header">Payment history</div>

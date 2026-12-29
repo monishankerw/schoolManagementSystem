@@ -14,7 +14,7 @@ import java.time.LocalDate;
 /**
  * Self-registration for a portal account, used by both the web page (/register) and the API (POST /api/auth/register).
  * The account is linked to an existing admission record, so only families already admitted can register, and staff
- * or administrator accounts can never be created this way.
+ * or owner accounts can never be created this way.
  */
 public class RegistrationForm {
 

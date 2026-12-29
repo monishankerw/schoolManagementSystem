@@ -14,9 +14,9 @@ import java.util.Set;
 
 @Entity
 @Table(name = "employees", indexes = @Index(name = "idx_employee_name", columnList = "first_name, last_name"))
-public class Employee extends BaseEntity {
+public class Employee extends SchoolEntity {
 
-    @Column(nullable = false, unique = true, length = 30)
+    @Column(nullable = false, length = 30)
     private String employeeCode;
 
     @Column(nullable = false, length = 60)
@@ -35,7 +35,7 @@ public class Employee extends BaseEntity {
     @Column(nullable = false, length = 20)
     private String phone;
 
-    @Column(unique = true, length = 120)
+    @Column(length = 120)
     private String email;
 
     @Column(length = 255)

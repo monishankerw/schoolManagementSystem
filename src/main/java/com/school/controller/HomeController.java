@@ -1,5 +1,6 @@
 package com.school.controller;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.school.dto.DashboardStats;
 import com.school.security.SecurityUser;
 import com.school.service.DashboardService;
@@ -33,11 +34,19 @@ public class HomeController {
         if (user == null) {
             return "redirect:/login";
         }
+        if (user.hasRole("SUPER_ADMIN")) {
+            return "redirect:/admin/schools";
+        }
         return user.isPortalUser() ? "redirect:/portal" : "redirect:/dashboard";
     }
 
+    /** One transaction for the whole page: each separate one costs an extra trip to the database. */
+    @Transactional(readOnly = true)
     @GetMapping("/dashboard")
     public String dashboard(@AuthenticationPrincipal SecurityUser user, Model model) {
+        if (user != null && user.hasRole("EMPLOYEE") && user.getAuthorities().size() == 1) {
+            return "redirect:/my/record";   // no figures of the whole school
+        }
         DashboardStats stats = dashboardService.stats();
         model.addAttribute("stats", stats);
         model.addAttribute("recentAdmissions", studentService.recentAdmissions());

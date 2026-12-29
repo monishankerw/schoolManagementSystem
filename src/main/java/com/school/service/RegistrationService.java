@@ -31,7 +31,7 @@ public class RegistrationService {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(RegistrationService.class);
 
     static final String MISMATCH = "The details you entered do not match our records. "
-            + "Check the admission number and verification details, or contact the school office.";
+            + "Check the admission number and verification details, or contact the office.";
 
     private final StudentRepository studentRepository;
     private final ParentRepository parentRepository;
@@ -58,7 +58,7 @@ public class RegistrationService {
     @Transactional
     public User register(RegistrationForm form) {
         if (!isEnabled()) {
-            throw new BusinessException("Online registration is disabled. Please contact the school office.");
+            throw new BusinessException("Online registration is disabled. Please contact the office.");
         }
         if (!form.isPasswordConfirmed()) {
             throw new BusinessException("Passwords do not match.");
@@ -81,13 +81,13 @@ public class RegistrationService {
         notificationService.notifyRoles("New portal registration",
                 user.getFullName() + " registered a " + form.getAccountType().name().toLowerCase()
                         + " account for " + student.getFullName() + " (" + student.getAdmissionNo() + ").",
-                "/students/" + student.getId(), RoleName.ADMIN);
+                "/students/" + student.getId(), RoleName.OWNER);
         return user;
     }
 
     /**
      * The visitor always gets the same generic message (so the form cannot be used to probe admission numbers), but
-     * the real reason goes to the server log and the audit trail (Admin > Audit logs) for the school office.
+     * the real reason goes to the server log and the audit trail (Admin > Audit logs) for the office.
      */
     private BusinessException reject(RegistrationForm form, String reason) {
         String detail = form.getAccountType() + " registration rejected for admission '" + form.getAdmissionNo().trim()
@@ -108,7 +108,7 @@ public class RegistrationService {
         }
         if (parent.getUser() != null) {
             throw new DuplicateResourceException("A parent account already exists for this family. "
-                    + "Sign in with it, or contact the school office to reset it.");
+                    + "Sign in with it, or contact the office to reset it.");
         }
         User user = userService.createSelfRegisteredAccount(form.getUsername(), parent.getDisplayName(),
                 form.getEmail(), RoleName.PARENT, form.getPassword());
@@ -123,7 +123,7 @@ public class RegistrationService {
         }
         if (student.getUser() != null) {
             throw new DuplicateResourceException("A student account already exists for this admission number. "
-                    + "Sign in with it, or contact the school office to reset it.");
+                    + "Sign in with it, or contact the office to reset it.");
         }
         User user = userService.createSelfRegisteredAccount(form.getUsername(), student.getFullName(),
                 form.getEmail(), RoleName.STUDENT, form.getPassword());

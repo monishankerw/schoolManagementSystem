@@ -133,7 +133,7 @@ class SalaryControllerIT {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = "OWNER")
     void slipPdfAndAdminCancel() throws Exception {
         Employee e = byCode("EMP-0004");
         mvc.perform(payRequest(e.getId(), UUID.randomUUID().toString())).andExpect(status().is3xxRedirection());

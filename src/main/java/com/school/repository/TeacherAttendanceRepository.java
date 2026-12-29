@@ -34,6 +34,11 @@ public interface TeacherAttendanceRepository extends JpaRepository<TeacherAttend
             + "where a.attendanceDate between :from and :to group by a.teacher.id, a.status")
     List<Object[]> countByTeacherAndStatus(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
+    /** Rows of [employeeId, status, count] for the given date range. */
+    @Query("select a.teacher.employee.id, a.status, count(a) from TeacherAttendance a "
+            + "where a.attendanceDate between :from and :to group by a.teacher.employee.id, a.status")
+    List<Object[]> countByEmployeeAndStatus(@Param("from") LocalDate from, @Param("to") LocalDate to);
+
     @Query("select count(a) from TeacherAttendance a where a.teacher.employee.id = :employeeId "
             + "and a.attendanceDate between :from and :to")
     long countByEmployeeAndRange(@Param("employeeId") Long employeeId,

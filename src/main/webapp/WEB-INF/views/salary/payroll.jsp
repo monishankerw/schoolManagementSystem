@@ -90,7 +90,7 @@
                             <c:if test="${not empty p}">
                                 <a class="btn btn-sm btn-light" href="<c:url value='/salary/payments/${p.id}/slip'/>" target="_blank" rel="noopener" title="Salary slip"><i class="bi bi-file-pdf"></i></a>
                             </c:if>
-                            <sec:authorize access="hasRole('ADMIN')">
+                            <sec:authorize access="hasRole('OWNER')">
                                 <c:if test="${r.paid}">
                                     <form method="post" action="<c:url value='/salary/payments/${p.id}/cancel'/>" class="d-inline-flex gap-1 align-items-center"
                                           data-confirm="Cancel the <c:out value='${month}'/> salary payment of <c:out value='${r.employee.fullName}'/>?">

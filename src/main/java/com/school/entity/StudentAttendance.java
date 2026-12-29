@@ -16,7 +16,7 @@ import java.util.Set;
 @Table(name = "student_attendance", uniqueConstraints =
         @UniqueConstraint(name = "uk_student_attendance_day", columnNames = {"student_id", "attendance_date"}),
         indexes = @Index(name = "idx_student_attendance_date", columnList = "attendance_date"))
-public class StudentAttendance extends BaseEntity {
+public class StudentAttendance extends SchoolEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "student_id", nullable = false)

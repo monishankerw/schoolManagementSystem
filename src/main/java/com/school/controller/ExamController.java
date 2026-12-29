@@ -39,8 +39,8 @@ import java.util.Map;
 @RequestMapping("/exams")
 public class ExamController {
 
-    private static final String READ = "hasAnyRole('ADMIN','PRINCIPAL','TEACHER')";
-    private static final String MANAGE = "hasAnyRole('ADMIN','PRINCIPAL')";
+    private static final String READ = "hasAnyRole('OWNER','PRINCIPAL','TEACHER')";
+    private static final String MANAGE = "hasAnyRole('OWNER','PRINCIPAL')";
 
     private final ExamService examService;
     private final ReportCardPdfService reportCardPdfService;
@@ -187,7 +187,7 @@ public class ExamController {
     }
 
     @PostMapping("/{id}/unpublish")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public String unpublish(@PathVariable Long id, RedirectAttributes redirect) {
         examService.unpublish(id);
         redirect.addFlashAttribute("successMessage", "Results unpublished. Marks can be corrected now.");

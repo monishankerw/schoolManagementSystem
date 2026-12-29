@@ -1,5 +1,6 @@
 package com.school.service;
 
+import com.school.entity.enums.InstitutionType;
 import com.lowagie.text.Document;
 import com.lowagie.text.Element;
 import com.lowagie.text.PageSize;
@@ -40,6 +41,7 @@ public class ReportCardPdfService {
     }
 
     byte[] render(ReportCard card, School school) {
+        InstitutionType terms = school == null ? InstitutionType.SCHOOL : school.getType();
         Student s = card.getStudent();
         Exam exam = card.getExam();
         Result r = card.getResult();
@@ -51,7 +53,7 @@ public class ReportCardPdfService {
 
         doc.add(PdfSupport.detailsTable(new String[][]{
                 {"Student:", s.getFullName(), "Admission No:", s.getAdmissionNo()},
-                {"Class:", s.getSection().getDisplayName(), "Roll No:", s.getRollNumber() == null ? "-" : s.getRollNumber().toString()},
+                {terms.getUnit() + ":", s.getSection().getDisplayName(), "Roll No:", s.getRollNumber() == null ? "-" : s.getRollNumber().toString()},
                 {"Date of birth:", PdfSupport.date(s.getDateOfBirth()),
                         "Parent:", s.getParent() != null ? s.getParent().getDisplayName() : "-"},
                 {"Academic year:", exam.getAcademicYear().getName(),
@@ -81,7 +83,7 @@ public class ReportCardPdfService {
         summary.setSpacingBefore(12);
         addSummary(summary, "Percentage", num(r.getPercentage()) + " %");
         addSummary(summary, "Overall grade", r.getGrade());
-        addSummary(summary, "Class rank", r.getClassRank() == null ? "-" : r.getClassRank().toString());
+        addSummary(summary, terms.getUnit() + " rank", r.getClassRank() == null ? "-" : r.getClassRank().toString());
         addSummary(summary, "Result", r.getStatus().name());
         doc.add(summary);
 
@@ -98,9 +100,9 @@ public class ReportCardPdfService {
         doc.add(scale);
 
         String classTeacher = s.getSection().getClassTeacher() != null
-                ? "Class Teacher (" + s.getSection().getClassTeacher().getFullName() + ")" : "Class Teacher";
+                ? terms.getClassTeacher() + " (" + s.getSection().getClassTeacher().getFullName() + ")" : terms.getClassTeacher();
         String principal = school != null && school.getPrincipalName() != null
-                ? "Principal (" + school.getPrincipalName() + ")" : "Principal";
+                ? terms.getHead() + " (" + school.getPrincipalName() + ")" : terms.getHead();
         PdfSupport.addSignatureLine(doc, classTeacher, principal);
         PdfSupport.addSignatureLine(doc, "Parent / Guardian", "Date of issue");
         doc.add(new Paragraph("This is a computer generated report card.", PdfSupport.SMALL));

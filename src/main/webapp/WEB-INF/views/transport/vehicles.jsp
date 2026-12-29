@@ -14,7 +14,7 @@
     <div class="card-body">
         <div class="ss-toolbar">
             <div class="text-secondary small"><strong>${fn:length(vehicles)}</strong> vehicle(s)</div>
-            <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+            <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                 <a class="btn btn-primary" href="<c:url value='/transport/vehicles/new'/>"><i class="bi bi-plus-lg me-1"></i>Add vehicle</a>
             </sec:authorize>
         </div>
@@ -52,7 +52,7 @@
                             <c:if test="${expiring.contains(v.id)}"><span class="badge text-bg-warning" title="Insurance or fitness expires within ${warningDays} days">Renewal due</span></c:if>
                         </td>
                         <td class="text-end text-nowrap">
-                            <sec:authorize access="hasAnyRole('ADMIN','PRINCIPAL')">
+                            <sec:authorize access="hasAnyRole('OWNER','PRINCIPAL')">
                                 <a class="btn btn-sm btn-light" href="<c:url value='/transport/vehicles/${v.id}/edit'/>" title="Edit"><i class="bi bi-pencil"></i></a>
                                 <form method="post" action="<c:url value='/transport/vehicles/${v.id}/delete'/>" class="d-inline"
                                       data-confirm="Delete vehicle <c:out value='${v.registrationNumber}'/>? This cannot be undone.">

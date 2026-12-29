@@ -42,6 +42,9 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class FeeServiceTest {
 
+    @Mock
+    com.school.email.EmailEvents emailEvents;
+
     @Mock FeeStructureRepository structureRepository;
     @Mock FeePaymentRepository paymentRepository;
     @Mock FeeReceiptRepository receiptRepository;

@@ -41,6 +41,9 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class SalaryServiceTest {
 
+    @Mock
+    com.school.email.EmailEvents emailEvents;
+
     @Mock SalaryStructureRepository structureRepository;
     @Mock SalaryPaymentRepository paymentRepository;
     @Mock EmployeeRepository employeeRepository;
@@ -57,7 +60,7 @@ class SalaryServiceTest {
     @BeforeEach
     void setUp() {
         service = new SalaryService(structureRepository, paymentRepository, employeeRepository,
-                teacherAttendanceRepository, currentUserService, notificationService, auditService);
+                teacherAttendanceRepository, currentUserService, notificationService, auditService, emailEvents);
         employee = new Employee();
         employee.setId(1L);
         employee.setEmployeeCode("EMP-0001");

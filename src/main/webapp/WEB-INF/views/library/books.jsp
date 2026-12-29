@@ -28,7 +28,7 @@
             </form>
             <div class="d-flex gap-2">
                 <a class="btn btn-outline-success" href="<c:url value='/library/books/export'/>?<c:out value='${filterQuery}'/>"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
-                <sec:authorize access="hasAnyRole('ADMIN','LIBRARIAN')">
+                <sec:authorize access="hasAnyRole('OWNER','LIBRARIAN')">
                     <a class="btn btn-primary" href="<c:url value='/library/books/new'/>"><i class="bi bi-plus-lg me-1"></i>Add book</a>
                 </sec:authorize>
             </div>
@@ -64,7 +64,7 @@
                         </td>
                         <td class="text-end text-nowrap"><c:if test="${not empty b.price}">&#8377;<fmt:formatNumber value="${b.price}" minFractionDigits="2"/></c:if></td>
                         <td class="text-end text-nowrap">
-                            <sec:authorize access="hasAnyRole('ADMIN','LIBRARIAN')">
+                            <sec:authorize access="hasAnyRole('OWNER','LIBRARIAN')">
                                 <c:if test="${b.availableCopies > 0}">
                                     <a class="btn btn-sm btn-light" href="<c:url value='/library/issue?bookId=${b.id}'/>" title="Issue"><i class="bi bi-box-arrow-up-right"></i></a>
                                 </c:if>

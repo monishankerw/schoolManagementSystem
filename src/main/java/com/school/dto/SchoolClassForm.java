@@ -19,7 +19,7 @@ public class SchoolClassForm {
 
     @NotNull(message = "Level is required")
     @Min(0)
-    @Max(12)
+    @Max(99)
     private Integer numericLevel;
 
     @Size(max = 255)

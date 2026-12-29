@@ -51,10 +51,10 @@ import java.util.Set;
 /** Fee collection, receipts, fee structure and pending-fee reports. Read: Admin, Principal, Accountant. */
 @Controller
 @RequestMapping("/fees")
-@PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','ACCOUNTANT')")
+@PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','ACCOUNTANT')")
 public class FeeController {
 
-    private static final String COLLECT = "hasAnyRole('ADMIN','ACCOUNTANT')";
+    private static final String COLLECT = "hasAnyRole('OWNER','ACCOUNTANT')";
     private static final Set<String> SORTABLE = Set.of("paymentDate", "amount", "paymentMode", "status");
     private static final Sort DEFAULT_SORT = Sort.by(Sort.Direction.DESC, "paymentDate").and(Sort.by(Sort.Direction.DESC, "id"));
 
@@ -64,15 +64,18 @@ public class FeeController {
     private final AcademicService academicService;
     private final AcademicYearService academicYearService;
     private final FeeMapper mapper;
+    private final com.school.email.FeeReminderService feeReminderService;
 
     public FeeController(FeeService feeService, FeeReceiptPdfService pdfService, StudentService studentService,
-                         AcademicService academicService, AcademicYearService academicYearService, FeeMapper mapper) {
+                         AcademicService academicService, AcademicYearService academicYearService, FeeMapper mapper,
+                         com.school.email.FeeReminderService feeReminderService) {
         this.feeService = feeService;
         this.pdfService = pdfService;
         this.studentService = studentService;
         this.academicService = academicService;
         this.academicYearService = academicYearService;
         this.mapper = mapper;
+        this.feeReminderService = feeReminderService;
     }
 
     // ---------- Collection home: payments + student finder ----------
@@ -121,7 +124,7 @@ public class FeeController {
                     p.getAmount(), p.getStatus().name(), p.getCollectedBy() == null ? "" : p.getCollectedBy().getFullName()));
         }
         ExcelExporter.writeToResponse(response, "fee-payments-" + LocalDate.now() + ".xlsx", "Payments",
-                List.of("Date", "Admission No", "Student", "Class", "Fee", "Mode", "Reference", "Amount", "Status", "Collected by"),
+                List.of("Date", "Admission No", "Student", "Class/Course", "Fee", "Mode", "Reference", "Amount", "Status", "Collected by"),
                 rows);
     }
 
@@ -181,7 +184,7 @@ public class FeeController {
     }
 
     @PostMapping("/payments/{id}/cancel")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('OWNER')")
     public String cancel(@PathVariable Long id, @RequestParam String reason, RedirectAttributes redirect) {
         feeService.cancelPayment(id, reason);
         redirect.addFlashAttribute("successMessage", "Payment cancelled.");
@@ -265,6 +268,16 @@ public class FeeController {
         return "fees/pending";
     }
 
+    @PostMapping("/pending/remind")
+    @PreAuthorize(COLLECT)
+    public String remind(@RequestParam(required = false) Long classId, RedirectAttributes redirect) {
+        int n = feeReminderService.sendReminders(classId);
+        redirect.addFlashAttribute("successMessage", n == 0
+                ? "No reminders queued (no dues with a parent email, or already reminded today)."
+                : n + " reminder email(s) queued.");
+        return "redirect:/fees/pending" + (classId == null ? "" : "?classId=" + classId);
+    }
+
     @GetMapping("/pending/export")
     public void exportPending(@RequestParam(required = false) Long classId, HttpServletResponse response) throws IOException {
         List<List<Object>> rows = new ArrayList<>();
@@ -275,6 +288,6 @@ public class FeeController {
                     r.getBalance(), r.getOverdueHeads()));
         }
         ExcelExporter.writeToResponse(response, "pending-fees-" + LocalDate.now() + ".xlsx", "Pending fees",
-                List.of("Admission No", "Student", "Class", "Parent phone", "Total due", "Paid", "Balance", "Overdue heads"), rows);
+                List.of("Admission No", "Student", "Class/Course", "Parent phone", "Total due", "Paid", "Balance", "Overdue heads"), rows);
     }
 }

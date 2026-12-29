@@ -29,10 +29,10 @@ import java.util.Optional;
 
 @Controller
 @RequestMapping("/timetable")
-@PreAuthorize("hasAnyRole('ADMIN','PRINCIPAL','TEACHER')")
+@PreAuthorize("hasAnyRole('OWNER','PRINCIPAL','TEACHER')")
 public class TimetableController {
 
-    private static final String MANAGE = "hasAnyRole('ADMIN','PRINCIPAL')";
+    private static final String MANAGE = "hasAnyRole('OWNER','PRINCIPAL')";
 
     private final TimetableService timetableService;
     private final AcademicService academicService;

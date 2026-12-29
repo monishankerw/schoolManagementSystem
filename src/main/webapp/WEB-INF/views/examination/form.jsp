@@ -33,7 +33,7 @@
                     <form:errors path="academicYearId" cssClass="invalid-feedback d-block" element="div"/>
                 </div>
                 <div class="col-md-4">
-                    <form:label path="classId" cssClass="form-label required">Class</form:label>
+                    <form:label path="classId" cssClass="form-label required">${terms.unit}</form:label>
                     <form:select path="classId" cssClass="form-select" cssErrorClass="form-select is-invalid">
                         <form:option value="" label="Select"/>
                         <c:forEach var="c" items="${classes}">
